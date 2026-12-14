@@ -3,7 +3,7 @@ import { z } from "zod";
 import { NotFoundError, ValidationError } from "@/lib/errors";
 import { FIVE_S, SEVERITIES, type FiveS } from "@/lib/labels";
 import type { DbOrTx } from "@/server/db";
-import { areaTypes, criteria, criteriaSets, media } from "@/server/db/schema";
+import { areaTypes, criteria, criteriaSets, cycleCriteriaSets, media } from "@/server/db/schema";
 import { auditLog } from "@/server/audit/audit-logger";
 import type { Actor } from "@/server/authz/actor";
 import { assertCan } from "@/server/authz/authorize";
@@ -209,6 +209,8 @@ export async function deleteDraftSet(tx: DbOrTx, actor: ActorLike, id: string) {
   assertCan(actor, "criteria.manage");
   await lockDraftForUpdate(tx, id);
   const before = await tx.query.criteriaSets.findFirst({ where: eq(criteriaSets.id, id) });
+  const used = await tx.query.cycleCriteriaSets.findFirst({ where: eq(cycleCriteriaSets.criteriaSetId, id) });
+  if (used) throw new ValidationError("Bộ tiêu chí đang được chọn cho một chu kỳ, bỏ chọn ở chu kỳ đó trước khi xóa.");
   await tx.update(criteriaSets).set({ clonedFromId: null }).where(eq(criteriaSets.clonedFromId, id));
   await tx.delete(criteriaSets).where(eq(criteriaSets.id, id));
   await auditLog(tx, { userId: actor.id, action: "delete", type: "criteria_set", id, before });

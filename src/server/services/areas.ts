@@ -77,6 +77,12 @@ export async function listAreas(conn: DbOrTx, actor: ActorLike, f: AreaFilters =
     .orderBy(asc(units.code), asc(areas.code));
 }
 
+/** Khu vực đang hoạt động của một đơn vị kèm người phụ trách; dùng nội bộ sau khi đã kiểm tra quyền ở nơi gọi. */
+export async function listUnitAreas(conn: DbOrTx, unitId: string, day = todayVN()) {
+  const internal: ActorLike = { id: "", unitId: null, perms: new Map([["units.manage", "global"]]) };
+  return listAreas(conn, internal, { unitId }, day);
+}
+
 export async function getArea(conn: DbOrTx, actor: ActorLike, id: string) {
   const parsed = z.uuid().safeParse(id);
   if (!parsed.success) throw new NotFoundError("Không tìm thấy khu vực.");

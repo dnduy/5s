@@ -13,12 +13,12 @@ describe("Menu theo 7 vai trò (docs/05, P01)", () => {
   it("mỗi vai trò thấy đúng các mục", () => {
     const expected: Record<RoleCode, string[]> = {
       admin: ["/", "/units", "/areas", "/config-warnings", "/admin/users", "/admin/settings", "/audit"],
-      coordinator: ["/", "/units", "/areas", "/config-warnings", "/criteria", "/audit"],
-      unit_head: ["/", "/units", "/areas", "/config-warnings"],
-      unit_focal: ["/", "/units", "/areas", "/config-warnings"],
+      coordinator: ["/", "/cycles", "/plans", "/units", "/areas", "/config-warnings", "/criteria", "/audit"],
+      unit_head: ["/", "/plans", "/daily-log", "/units", "/areas", "/config-warnings"],
+      unit_focal: ["/", "/plans", "/daily-log", "/units", "/areas", "/config-warnings"],
       auditor: ["/"],
-      member: ["/", "/units", "/areas"],
-      leadership: ["/", "/units", "/areas"],
+      member: ["/", "/daily-log", "/units", "/areas"],
+      leadership: ["/", "/cycles", "/plans", "/units", "/areas"],
     };
     for (const r of ROLE_CODES) expect(menuOf(r), r).toEqual(expected[r]);
   });

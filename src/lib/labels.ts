@@ -41,6 +41,7 @@ export const AUDIT_ACTIONS = [
   "role_change",
   "setting_change",
   "login",
+  "open",
 ] as const;
 export type AuditAction = (typeof AUDIT_ACTIONS)[number];
 export const auditActionLabels: Record<AuditAction, string> = {
@@ -58,6 +59,7 @@ export const auditActionLabels: Record<AuditAction, string> = {
   role_change: "Đổi vai trò",
   setting_change: "Đổi tham số",
   login: "Đăng nhập",
+  open: "Mở",
 };
 
 export const MEDIA_KINDS = ["before", "after", "sample_pass", "sample_fail", "redtag", "other"] as const;
@@ -150,3 +152,51 @@ export const severityLabels: Record<Severity, string> = {
   housekeeping: "Ngăn nắp, vệ sinh",
   procurement: "Cần mua sắm, sửa chữa",
 };
+
+// P03
+export const PERIOD_TYPES = ["semester", "month"] as const;
+export type PeriodType = (typeof PERIOD_TYPES)[number];
+export const periodTypeLabels: Record<PeriodType, string> = { semester: "Học kỳ", month: "Tháng" };
+
+export const CYCLE_STATUSES = ["draft", "open", "closed"] as const;
+export type CycleStatus = (typeof CYCLE_STATUSES)[number];
+export const cycleStatusLabels: Record<CycleStatus, string> = {
+  draft: "Đang chuẩn bị",
+  open: "Đang diễn ra",
+  closed: "Đã đóng",
+};
+
+export const SEMESTER_PHASES = ["early", "mid", "late"] as const;
+export type SemesterPhase = (typeof SEMESTER_PHASES)[number];
+export const semesterPhaseLabels: Record<SemesterPhase, string> = {
+  early: "Đầu kỳ",
+  mid: "Giữa kỳ",
+  late: "Cuối kỳ",
+};
+
+export const PLAN_STATUSES = ["draft", "submitted", "approved", "returned"] as const;
+export type PlanStatus = (typeof PLAN_STATUSES)[number];
+export const planStatusLabels: Record<PlanStatus, string> = {
+  draft: "Đang lập",
+  submitted: "Chờ duyệt",
+  approved: "Đã duyệt",
+  returned: "Bị trả lại",
+};
+export const planStatusPill: Record<PlanStatus, string> = {
+  draft: "pill-gray",
+  submitted: "pill-soon",
+  approved: "pill-done",
+  returned: "pill-over",
+};
+
+export const SCHEDULE_KINDS = ["self_clean", "self_check", "five_minute_check"] as const;
+export type ScheduleKind = (typeof SCHEDULE_KINDS)[number];
+export const scheduleKindLabels: Record<ScheduleKind, string> = {
+  self_clean: "Tự vệ sinh",
+  self_check: "Tự kiểm tra",
+  five_minute_check: "Kiểm tra 5 phút đầu/cuối buổi",
+};
+
+export const DAILY_SESSIONS = ["start", "end"] as const;
+export type DailySession = (typeof DAILY_SESSIONS)[number];
+export const dailySessionLabels: Record<DailySession, string> = { start: "Đầu buổi", end: "Cuối buổi" };

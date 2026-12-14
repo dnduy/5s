@@ -28,6 +28,11 @@ export const SETTING_SCHEMAS: { [K in SettingKey]: z.ZodType } = {
   }),
   alert_run_time: z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/, "Giờ dạng HH:MM."),
   max_areas_per_person: z.coerce.number().int().min(1).max(100),
+  daily_log_items: z
+    .array(z.string().trim().min(3, "Mỗi mục ít nhất 3 ký tự.").max(200))
+    .min(1, "Cần ít nhất 1 mục.")
+    .max(20, "Tối đa 20 mục."),
+  self_assessment_default_days: posInt(),
 };
 
 /** Kiểu nhập trên màn hình: số, giờ, lựa chọn, hoặc JSON cho tham số có cấu trúc. */
@@ -47,6 +52,8 @@ export const SETTING_INPUT: Record<SettingKey, "number" | "nullable-number" | "t
   forecast: "json",
   alert_run_time: "time",
   max_areas_per_person: "number",
+  daily_log_items: "json",
+  self_assessment_default_days: "number",
 };
 
 export const OFFICIAL_SCORE_SOURCE_LABELS: Record<string, string> = {

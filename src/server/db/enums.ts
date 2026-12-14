@@ -21,6 +21,7 @@ export const auditActionEnum = pgEnum("audit_action", [
   "role_change",
   "setting_change",
   "login",
+  "open",
 ]);
 
 export const mediaKindEnum = pgEnum("media_kind", ["before", "after", "sample_pass", "sample_fail", "redtag", "other"]);
@@ -34,3 +35,11 @@ export const permissionScopeEnum = pgEnum("permission_scope", ["global", "unit",
 export const criteriaSetStatusEnum = pgEnum("criteria_set_status", ["draft", "locked"]);
 export const fiveSEnum = pgEnum("five_s", ["S1", "S2", "S3", "S4", "S5"]);
 export const severityEnum = pgEnum("severity", ["safety", "housekeeping", "procurement"]);
+
+// P03
+export const periodTypeEnum = pgEnum("period_type", ["semester", "month"]);
+export const cycleStatusEnum = pgEnum("cycle_status", ["draft", "open", "closed"]);
+export const semesterPhaseEnum = pgEnum("semester_phase", ["early", "mid", "late"]);
+export const planStatusEnum = pgEnum("plan_status", ["draft", "submitted", "approved", "returned"]);
+export const scheduleKindEnum = pgEnum("schedule_kind", ["self_clean", "self_check", "five_minute_check"]);
+export const dailySessionEnum = pgEnum("daily_session", ["start", "end"]);

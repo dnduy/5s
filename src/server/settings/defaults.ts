@@ -17,6 +17,10 @@ export interface SettingTypes {
   alert_run_time: string;
   /** P01: số khu vực tối đa một người phụ trách. */
   max_areas_per_person: number;
+  /** P03: các mục kiểm tra 5 phút đầu/cuối buổi trong nhật ký 5S (D12, không tính điểm). */
+  daily_log_items: string[];
+  /** P03: số ngày tối thiểu từ ngày mở chu kỳ đến hạn tự đánh giá (gợi ý mặc định ở wizard). */
+  self_assessment_default_days: number;
 }
 
 export const SETTING_DEFAULTS: SettingTypes = {
@@ -35,6 +39,14 @@ export const SETTING_DEFAULTS: SettingTypes = {
   forecast: { k: 1.5, min_ci: 4, window: 3, ml_min_periods: 6 },
   alert_run_time: "01:00",
   max_areas_per_person: 6,
+  daily_log_items: [
+    "Lối đi, lối thoát hiểm thông thoáng",
+    "Dụng cụ, thiết bị để đúng vị trí đã đánh dấu",
+    "Sàn, bàn, máy sạch sẽ, không có rác",
+    "Không có vật dụng không cần thiết",
+    "Đã tắt điện, nước, khí khi không sử dụng",
+  ],
+  self_assessment_default_days: 30,
 };
 
 export type SettingKey = keyof SettingTypes;
@@ -58,4 +70,6 @@ export const SETTING_LABELS: Record<SettingKey, string> = {
   forecast: "Tham số dự báo",
   alert_run_time: "Giờ chạy cảnh báo hằng đêm",
   max_areas_per_person: "Số khu vực tối đa mỗi người phụ trách",
+  daily_log_items: "Các mục kiểm tra 5 phút đầu/cuối buổi (nhật ký 5S)",
+  self_assessment_default_days: "Hạn tự đánh giá gợi ý (số ngày từ khi mở chu kỳ)",
 };

@@ -9,7 +9,7 @@
 | P00 | Khởi tạo, nền móng | ⚠ Hoàn thành có tồn | 2026-12-14 | Tự rà theo R1 |
 | P01 | Người dùng, đơn vị, khu vực | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P02 | Bộ tiêu chí, import | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
-| P03 | Chu kỳ, kế hoạch | ☐ | | |
+| P03 | Chu kỳ, kế hoạch | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P04 | Engine điểm, tự đánh giá | ☐ | | |
 | P05 | Kiểm tra, kiểm tra chéo | ☐ | | |
 | P06 | Khắc phục, phúc tra, cảnh báo lõi | ☐ | | |
@@ -25,6 +25,31 @@ Trạng thái dùng: ☐ Chưa làm / ◐ Đang làm / ☑ Hoàn thành / ⚠ Ho
 ---
 
 ## Nhật ký giai đoạn (thêm mới lên trên)
+
+### P03 - Chu kỳ, kế hoạch đơn vị, nhật ký 5 phút - 2026-12-14
+**Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)
+**Đã làm:**
+- Bảng `cycles`, `cycle_criteria_sets`, `cycle_units`, `unit_plans`, `plan_schedules`, `daily_logs`, `notifications`; FK `media.cycle_id`; pgEnum loại kỳ, trạng thái chu kỳ, giai đoạn học kỳ, trạng thái kế hoạch, loại lịch, buổi; thêm thao tác audit `open`.
+- Wizard 3 bước mở chu kỳ (thông tin + đơn vị, chọn bộ tiêu chí theo loại khu vực, hạn tự đánh giá và ngày kiểm tra); danh sách điều kiện chặn mở; khi mở: khóa bộ tiêu chí (BR-08), tạo kế hoạch Đang lập cho từng đơn vị, audit, phát sự kiện `CycleOpened`.
+- Trang tiến độ chu kỳ (nộp/duyệt/sắp hạn/quá hạn), chỉnh hạn khi đang diễn ra.
+- Kế hoạch đơn vị: lịch theo khu vực, lặp hằng tuần, nhóm theo tháng; nộp, duyệt, trả lại có lý do, nộp lại; máy trạng thái thuần `plan-state.ts`; SoD theo quyền (đầu mối không tự duyệt).
+- Bus sự kiện đồng bộ (`src/server/events`) chạy trong cùng transaction; handler tạo thông báo trong ứng dụng.
+- Nhật ký 5 phút trên điện thoại: mục kiểm theo tham số, buổi đầu/cuối, ảnh tùy chọn qua EvidenceStorage, ghi bù 7 ngày.
+- `previousCycle()`, `hasOfficialPrevious()` (D12, BR-05 chuẩn bị cho P04).
+- Dữ liệu mẫu: chu kỳ `DEMO-2026-2027-HK1` đang diễn ra, Khoa Nhiệt có kế hoạch đã nộp, 6 nhật ký.
+- Hướng dẫn `docs/user-guide/chu-ky-ke-hoach.md`.
+**File chính:** `src/server/db/schema/cycles.ts`, `src/server/services/{cycles,plans,daily-logs,previous-period}.ts`, `src/server/events/*`, `src/server/notify/notify.ts`, `src/server/domain/plans/plan-state.ts`, `src/server/actions/{cycles,plans,daily-log}.ts`, `src/app/(app)/{cycles,plans,daily-log}/**`, `src/server/seed/demo-cycle.ts`.
+**Migration mới:** `0005_cycles_planning.sql`.
+**Test:** 56 pass / 0 fail. Mới: chặn mở khi thiếu bộ tiêu chí; mở chu kỳ khóa bộ, tạo kế hoạch, audit, thông báo đúng đơn vị; không mở lại, không sửa thông tin sau khi mở; đầu mối không mở được; bộ đã gắn chu kỳ không xóa được; bộ sai loại khu vực bị từ chối; luồng nộp/trả/duyệt và các trường hợp cấm (đầu mối, trưởng đơn vị khác, Ban Điều phối không duyệt); lịch ngoài chu kỳ hoặc khu vực đơn vị khác bị từ chối; tóm tắt tiến độ; nhật ký ghi đè, ngoài đơn vị bị cấm, ngày tương lai và quá hạn ghi bù bị từ chối. `db:reset`, `lint`, `typecheck`, `build`: qua. Chạy thử `next start` với 4 tài khoản mẫu: Ban Điều phối, trưởng khoa, thành viên, lãnh đạo mở đúng màn hình; Ban Điều phối bị 403 ở Nhật ký, trưởng khoa bị 403 ở Chu kỳ.
+**Quyết định kỹ thuật đã đưa ra:**
+- Bảng `notifications` tạo sớm ở P03 (chỉ trong ứng dụng); P06 thêm email và tùy chọn nhận.
+- Điều kiện nộp kế hoạch: có ít nhất 1 lịch và mọi khu vực có người phụ trách.
+- Tham số mới `daily_log_items` và `self_assessment_default_days` (30); nội dung 5 mục nhật ký cần Ban Điều phối xác nhận.
+- Cột tự đánh giá trên trang tiến độ sẽ thêm ở P04.
+- `hasOfficialPrevious()` trả false cho tới khi P08 có `cycle_results`.
+- Thành viên xem kế hoạch đơn vị mình ở chế độ chỉ đọc.
+**Còn tồn:** không.
+**Cần chủ dự án quyết:** nội dung 5 mục nhật ký 5 phút.
 
 ### P02 - Bộ tiêu chí, checklist, import Excel - 2026-12-14
 **Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)

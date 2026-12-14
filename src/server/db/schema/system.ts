@@ -17,6 +17,7 @@ import { createdAt, id, updatedAt } from "./_common";
 import { user } from "./auth";
 import { areas } from "./org";
 import { criteria } from "./criteria";
+import { cycles } from "./cycles";
 
 export const settings = pgTable("settings", {
   id: id(),
@@ -57,9 +58,8 @@ export const media = pgTable(
     blobUrl: text("blob_url").notNull(),
     thumbUrl: text("thumb_url"),
     kind: mediaKindEnum("kind").notNull(),
-    // FK tới cycles được thêm ở P03.
     areaId: uuid("area_id").references(() => areas.id),
-    cycleId: uuid("cycle_id"),
+    cycleId: uuid("cycle_id").references((): AnyPgColumn => cycles.id),
     criterionId: uuid("criterion_id").references((): AnyPgColumn => criteria.id, { onDelete: "set null" }),
     uploadedBy: uuid("uploaded_by")
       .notNull()

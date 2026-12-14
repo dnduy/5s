@@ -18,7 +18,18 @@ const ORG_VIEW = ["units.manage", "areas.manage", "areas.assign_responsible", "d
 export const NAV: NavGroup[] = [
   {
     label: "Điều hành",
-    items: [{ href: "/", label: "Trang chủ", icon: "layout-dashboard", mobile: "Trang chủ" }],
+    items: [
+      { href: "/", label: "Trang chủ", icon: "layout-dashboard", mobile: "Trang chủ" },
+      { href: "/cycles", label: "Chu kỳ 5S", icon: "clipboard-list", perm: ["cycles.manage", "dashboard.school"] },
+      {
+        href: "/plans",
+        label: "Kế hoạch đơn vị",
+        icon: "clipboard-check",
+        perm: ["plans.edit", "plans.approve", "cycles.manage", "dashboard.school"],
+        mobile: "Kế hoạch",
+      },
+      { href: "/daily-log", label: "Nhật ký 5S", icon: "book-open", perm: ["daily_log.write"], mobile: "Nhật ký" },
+    ],
   },
   {
     label: "Tổ chức",
