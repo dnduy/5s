@@ -29,8 +29,21 @@ export function emailConfigured() {
   return !!process.env.RESEND_API_KEY && !!process.env.MAIL_FROM;
 }
 
-/** Loại thông báo gửi kèm email (kênh bổ trợ): cảnh báo và các bước khắc phục quan trọng. */
-const EMAIL_PREFIXES = ["alert_", "corrective_rework", "corrective_assigned", "weekly_report"];
+/**
+ * Loại thông báo gửi kèm email (kênh bổ trợ, BR-31): cảnh báo, nhắc hạn, việc khắc phục mới,
+ * kết quả chấm mới và các bước khắc phục quan trọng.
+ */
+export const EMAIL_PREFIXES = [
+  "alert_",
+  "deadline_",
+  "corrective_created",
+  "corrective_rework",
+  "corrective_assigned",
+  "inspection_published",
+  "self_approved",
+  "self_returned",
+  "weekly_report",
+];
 
 /**
  * Gửi email cho thông báo in-app chưa gửi (sau khi transaction đã commit). Lỗi email chỉ ghi log,

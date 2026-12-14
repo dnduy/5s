@@ -1,6 +1,7 @@
 // Điểm nạp các handler job. Các giai đoạn sau import module đăng ký handler tại đây.
 import { dispatchPendingEmails } from "@/server/notify/email";
 import { isSweepCursor, runAlertSweep } from "./alert-sweep";
+import { runDeadlineReminders } from "./deadline-reminders";
 import { registerJob } from "./runner";
 import { runWeeklyReport } from "./weekly-report";
 
@@ -9,6 +10,7 @@ registerJob("alerts", async (ctx) => {
     cursor: isSweepCursor(ctx.cursor) ? ctx.cursor : null,
     saveCursor: ctx.saveCursor,
   });
+  if (r.done) await runDeadlineReminders(ctx.runDate);
   await dispatchPendingEmails();
   return { processed: r.processed, done: r.done, cursor: r.done ? undefined : r.cursor };
 });

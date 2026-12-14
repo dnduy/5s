@@ -348,3 +348,12 @@ export const redTagDecisionLabels: Record<(typeof RED_TAG_DECISIONS)[number], st
 };
 /** Lý do hay gặp để chọn nhanh khi dán thẻ trên điện thoại. */
 export const RED_TAG_REASONS = ["Hỏng, chờ sửa", "Không dùng đến", "Thừa so với nhu cầu", "Không rõ chủ sở hữu", "Hết hạn sử dụng"] as const;
+
+// P09: tài liệu hướng dẫn
+export const guideCategoryLabels: Record<string, string> = {
+  regulation: "Quy định",
+  guide: "Hướng dẫn",
+  sample_image: "Ảnh mẫu",
+  video: "Video",
+  faq: "Hỏi đáp",
+};

@@ -66,6 +66,7 @@ export const NAV: NavGroup[] = [
         mobile: "Kế hoạch",
       },
       { href: "/daily-log", label: "Nhật ký 5S", icon: "book-open", perm: ["daily_log.write"], mobile: "Nhật ký" },
+      { href: "/guides", label: "Hướng dẫn 5S", icon: "book", mobile: "Hướng dẫn" },
     ],
   },
   {
@@ -84,6 +85,10 @@ export const NAV: NavGroup[] = [
   {
     label: "Thiết lập 5S",
     items: [{ href: "/criteria", label: "Bộ tiêu chí", icon: "list-checks", perm: ["criteria.manage"] }],
+  },
+  {
+    label: "Cá nhân",
+    items: [{ href: "/account", label: "Tài khoản và thông báo", icon: "user-cog" }],
   },
   {
     label: "Quản trị",

@@ -40,6 +40,8 @@ export const cycles = pgTable(
     endsOn: date("ends_on").notNull(),
     status: cycleStatusEnum("status").notNull().default("draft"),
     feedbackWindowDays: smallint("feedback_window_days").notNull().default(5),
+    /** Hạn đơn vị nộp kế hoạch 5S của kỳ (P09: nhắc hạn). Để trống thì không nhắc. */
+    planDueOn: date("plan_due_on"),
     semesterPhase: semesterPhaseEnum("semester_phase"),
     openedBy: uuid("opened_by").references(() => user.id),
     openedAt: timestamp("opened_at", { withTimezone: true }),

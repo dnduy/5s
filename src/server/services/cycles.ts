@@ -148,11 +148,17 @@ const cycleInfoBase = z.object({
     .optional()
     .transform((v) => (v ? v : null)),
   feedbackWindowDays: z.coerce.number().int("Nhập số nguyên.").min(0, "Không được âm.").max(60, "Tối đa 60 ngày."),
+  planDueOn: optDate,
   unitIds: z.array(z.uuid()).min(1, "Chọn ít nhất 1 đơn vị tham gia."),
 });
-export const cycleInfoSchema = cycleInfoBase.refine((v) => v.endsOn >= v.startsOn, {
-  message: "Ngày kết thúc phải từ ngày bắt đầu trở đi.",
-});
+export const cycleInfoSchema = cycleInfoBase
+  .refine((v) => v.endsOn >= v.startsOn, {
+    message: "Ngày kết thúc phải từ ngày bắt đầu trở đi.",
+  })
+  .refine((v) => !v.planDueOn || (v.planDueOn >= v.startsOn && v.planDueOn <= v.endsOn), {
+    message: "Hạn nộp kế hoạch phải nằm trong chu kỳ.",
+    path: ["planDueOn"],
+  });
 export type CycleInfoInput = z.input<typeof cycleInfoSchema>;
 
 async function assertUnitsExist(tx: DbOrTx, unitIds: string[]) {

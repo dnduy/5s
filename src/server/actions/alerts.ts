@@ -32,6 +32,9 @@ export async function setEmailEnabledAction(enabled: boolean): Promise<ActionRes
     await db.transaction((tx) => setEmailEnabled(tx, actor, enabled));
     return null;
   });
-  if (r.ok) revalidatePath("/alerts");
+  if (r.ok) {
+    revalidatePath("/alerts");
+    revalidatePath("/account");
+  }
   return r;
 }

@@ -8,6 +8,7 @@ export interface CycleInfoDefaults {
   endsOn?: string;
   semesterPhase?: string | null;
   feedbackWindowDays?: number;
+  planDueOn?: string | null;
   unitIds?: string[];
 }
 
@@ -72,6 +73,11 @@ export function CycleInfoFields({
             className="input"
             defaultValue={d.feedbackWindowDays ?? 5}
           />
+        </div>
+        <div className="field">
+          <label htmlFor="planDueOn">Hạn đơn vị nộp kế hoạch 5S (không bắt buộc)</label>
+          <input id="planDueOn" name="planDueOn" type="date" className="input" defaultValue={d.planDueOn ?? ""} />
+          <p className="small muted">Có hạn thì hệ thống nhắc đơn vị chưa nộp kế hoạch trước hạn và đúng ngày hạn.</p>
         </div>
       </div>
       <fieldset className="field" style={{ border: 0, padding: 0, marginTop: 8 }}>

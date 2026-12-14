@@ -15,7 +15,7 @@
 | P06 | Khắc phục, phúc tra, cảnh báo lõi | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P07 | Thẻ đỏ | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P08 | Dashboard, đóng kỳ, báo cáo | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
-| P09 | Hướng dẫn, thông báo | ☐ | | |
+| P09 | Hướng dẫn, thông báo | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P10 | Đào tạo nội bộ | ☐ | | |
 | P11 | Dự báo | ☐ | | |
 | P12 | Hoàn thiện, triển khai | ☐ | | |
@@ -25,6 +25,26 @@ Trạng thái dùng: ☐ Chưa làm / ◐ Đang làm / ☑ Hoàn thành / ⚠ Ho
 ---
 
 ## Nhật ký giai đoạn (thêm mới lên trên)
+
+### P09 - Hướng dẫn, thư viện mẫu, thông báo - 2026-12-14
+**Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)
+**Đã làm:**
+- Bảng `guides` (loại quy định, hướng dẫn, ảnh mẫu, video, hỏi đáp; nội dung markdown; ảnh qua `media`; đường dẫn chỉ nhận https; `version`; `is_published`; cờ `needs_review` cho nội dung khung). Cột `cycles.plan_due_on` (hạn nộp kế hoạch, không bắt buộc) và ô nhập ở form chu kỳ.
+- Service: danh sách và tìm kiếm (người thường chỉ thấy bản đã xuất bản), tạo nháp, sửa (bản đã xuất bản tăng phiên bản khi nội dung đổi), xuất bản và gỡ, có audit. Chỉ `guides.manage` (Ban Điều phối).
+- Màn hình: **Hướng dẫn 5S** (năm bước 5S như bản demo, tìm kiếm, lọc loại, thẻ loại khu vực), chi tiết tài liệu (markdown hiển thị bằng phần tử React, không chèn HTML), thêm và sửa tài liệu, **Thư viện ảnh mẫu** (ảnh đạt và chưa đạt của tiêu chí theo loại khu vực, lọc S1 đến S5), **Tài khoản và thông báo** (thông tin tài khoản, đổi mật khẩu, bật tắt email).
+- Nội dung khung trong seed cấu hình: 7 mục theo các bước của Hướng dẫn thực hiện 5S v1.0, chỉ đề mục và mô tả ngắn, lưu nháp, gắn "Chờ duyệt nội dung". Dữ liệu mẫu xuất bản sẵn để chạy thử.
+- Thông báo: job `alerts` chạy thêm bước nhắc hạn nộp kế hoạch (trước hạn theo `remind_before_days`, đúng ngày, một lần sau hạn) cho trưởng đơn vị và đầu mối của đơn vị chưa nộp, không gửi lặp. Email bổ sung cho nhắc hạn, việc khắc phục mới, kết quả chấm mới (công bố kiểm tra, duyệt hoặc trả phiếu tự đánh giá). Hạn tự đánh giá đã nhắc qua cảnh báo `late_self_assessment` từ P06.
+- Zalo: giữ interface `ZaloNotifier` và `NullZaloNotifier`; viết `docs/integrations/zalo.md` (điều kiện OA, ZNS, duyệt template, số điện thoại, D10, D14).
+- Hướng dẫn: `docs/user-guide/huong-dan-thong-bao.md`.
+**File chính:** `src/server/db/schema/guides.ts`, `src/server/services/guides.ts`, `src/server/actions/guides.ts`, `src/server/jobs/deadline-reminders.ts`, `src/server/notify/email.ts`, `src/server/seed/guides.ts`, `src/components/guides/*`, `src/app/(app)/{guides,account}/**`.
+**Migration mới:** `0015_guides_plan_due.sql`.
+**Test:** 145 pass / 0 fail. Mới: quản lý tài liệu (quyền, nháp ẩn với người thường, tìm không phân biệt hoa thường, ký tự đặc biệt không phá truy vấn, video bắt buộc https, ảnh mẫu bắt buộc ảnh, tăng phiên bản, audit); nội dung khung idempotent và duyệt khi xuất bản; nhắc hạn kế hoạch đúng người nhận, đúng mốc, không lặp, đơn vị đã nộp không bị nhắc; mỗi loại thông báo của P09 gửi email, tắt email thì chỉ còn thông báo trong ứng dụng; mốc nhắc (unit). `pnpm db:reset`, `lint`, `typecheck`, `build`: qua. Chạy `next start`: thành viên mở được Hướng dẫn, chi tiết, thư viện ảnh mẫu, tài khoản; bị 403 ở thêm tài liệu; Ban Điều phối mở được thêm và sửa.
+**Quyết định kỹ thuật đã đưa ra:**
+- Video chỉ nhận đường dẫn (YouTube, Google Drive); chưa nhận tải tệp video vì kho ảnh hiện chỉ xử lý ảnh và gói Vercel giới hạn dung lượng.
+- Xuất bản nội dung khung được coi là Ban Điều phối đã duyệt (bỏ cờ chờ duyệt).
+- Hạn nộp kế hoạch đặt ở chu kỳ, để trống thì không nhắc.
+**Còn tồn:** Kiểm tra giao diện 375px bằng trình duyệt tự động làm ở P12 (môi trường này không có trình duyệt); bố cục dùng lưới tự co và đã có quy tắc màn hình hẹp của bản demo.
+**Cần chủ dự án quyết:** nội dung chi tiết các bước 5S do nhà trường cung cấp; D10 (Zalo).
 
 ### P08 - Dashboard, đóng kỳ, báo cáo - 2026-12-14
 **Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)

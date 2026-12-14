@@ -1,6 +1,8 @@
 import {
   Bell,
   BookOpen,
+  BookMarked,
+  UserCog,
   CalendarRange,
   ClipboardCheck,
   ClipboardList,
@@ -32,6 +34,8 @@ export const ICONS: Record<string, LucideIcon> = {
   "trending-up": TrendingUp,
   bell: Bell,
   "book-open": BookOpen,
+  book: BookMarked,
+  "user-cog": UserCog,
   "graduation-cap": GraduationCap,
   "file-bar-chart": FileBarChart,
   calendar: CalendarRange,

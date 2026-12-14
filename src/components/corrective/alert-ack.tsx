@@ -55,7 +55,15 @@ export function ActionButton({ label, run, className = "btn btn-sm", confirm }: 
   );
 }
 
-export function EmailToggle({ enabled, run }: { enabled: boolean; run: (v: boolean) => Promise<ActionResult<null>> }) {
+export function EmailToggle({
+  enabled,
+  run,
+  label = "Nhận thêm email khi có cảnh báo (thông báo trong ứng dụng luôn bật)",
+}: {
+  enabled: boolean;
+  run: (v: boolean) => Promise<ActionResult<null>>;
+  label?: string;
+}) {
   const router = useRouter();
   const [on, setOn] = useState(enabled);
   const [pending, start] = useTransition();
@@ -75,7 +83,7 @@ export function EmailToggle({ enabled, run }: { enabled: boolean; run: (v: boole
           });
         }}
       />
-      <span>Nhận thêm email khi có cảnh báo (thông báo trong ứng dụng luôn bật)</span>
+      <span>{label}</span>
     </label>
   );
 }

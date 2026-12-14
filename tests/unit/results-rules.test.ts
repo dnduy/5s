@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { planReminderStage } from "@/server/jobs/deadline-reminders";
 import { pickOfficial, type OfficialCandidate } from "@/server/domain/results/official";
 import { rankByPeerGroup } from "@/server/domain/results/ranking";
 import { comparisonCycles, phaseOf, semesterOf } from "@/server/domain/results/semester";
@@ -76,5 +77,15 @@ describe("So sánh học kỳ", () => {
     expect(r.previous?.id).toBe("d");
     expect(r.previousSemester?.id).toBe("c");
     expect(r.samePhasePreviousSemester?.id).toBe("b");
+  });
+});
+
+
+describe("Mốc nhắc hạn nộp kế hoạch (P09)", () => {
+  it("trước hạn trong khoảng nhắc, đúng ngày, sau hạn", () => {
+    expect(planReminderStage("2026-12-20", "2026-12-16", 3)).toBeNull();
+    expect(planReminderStage("2026-12-20", "2026-12-17", 3)).toBe("before");
+    expect(planReminderStage("2026-12-20", "2026-12-20", 3)).toBe("due");
+    expect(planReminderStage("2026-12-20", "2026-12-21", 3)).toBe("overdue");
   });
 });
