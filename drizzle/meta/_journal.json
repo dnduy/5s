@@ -15,6 +15,13 @@
       "when": 1797215829043,
       "tag": "0001_audit_logs_append_only",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1797216275814,
+      "tag": "0002_org_rbac",
+      "breakpoints": true
     }
   ]
 }

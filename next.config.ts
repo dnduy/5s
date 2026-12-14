@@ -6,6 +6,7 @@ const nextConfig: NextConfig = {
   // sharp, pg chạy ở Node runtime; không bundle.
   serverExternalPackages: ["sharp", "pg", "@react-pdf/renderer", "exceljs"],
   experimental: {
+    authInterrupts: true,
     serverActions: { bodySizeLimit: "4mb" },
   },
   poweredByHeader: false,

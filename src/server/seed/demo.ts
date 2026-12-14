@@ -1,15 +1,45 @@
+import { eq } from "drizzle-orm";
 import type { DbOrTx } from "@/server/db";
+import { units, user } from "@/server/db/schema";
+import { grantRoleByCode } from "@/server/services/roles";
 import { createUserWithPassword } from "@/server/services/user-accounts";
 
 export const DEMO_PASSWORD = "password";
 
-/** DỮ LIỆU MẪU (APP_DEMO=true). P00: chỉ tài khoản quản trị mẫu; các giai đoạn sau bổ sung. */
+/** Tài khoản mẫu 7 vai trò (docs/09 mục 5). Chỉ chạy khi APP_DEMO=true, không bao giờ ở production. */
+export const DEMO_ACCOUNTS = [
+  { email: "admin@demo.local", name: "Quản trị hệ thống (mẫu)", role: "admin", unit: null },
+  { email: "dieuphoi@demo.local", name: "Ban Điều phối 5S (mẫu)", role: "coordinator", unit: "P-QTDT" },
+  { email: "truongkhoa.nhiet@demo.local", name: "Trưởng khoa Nhiệt (mẫu)", role: "unit_head", unit: "K-NHIET" },
+  { email: "daumoi.nhiet@demo.local", name: "Đầu mối 5S Khoa Nhiệt (mẫu)", role: "unit_focal", unit: "K-NHIET" },
+  { email: "kiemtravien@demo.local", name: "Kiểm tra viên nội bộ (mẫu)", role: "auditor", unit: "K-DIEN" },
+  { email: "thanhvien@demo.local", name: "Thành viên Khoa Nhiệt (mẫu)", role: "member", unit: "K-NHIET" },
+  { email: "lanhdao@demo.local", name: "Lãnh đạo nhà trường (mẫu)", role: "leadership", unit: null },
+] as const;
+
+/** DỮ LIỆU MẪU (APP_DEMO=true). Các giai đoạn sau bổ sung kỳ, điểm, việc khắc phục mẫu. */
 export async function seedDemo(conn: DbOrTx): Promise<void> {
-  await createUserWithPassword(conn, {
-    email: "admin@demo.local",
-    name: "Quản trị (mẫu)",
-    password: DEMO_PASSWORD,
-    mustChangePassword: true,
-    isDemo: true,
-  });
+  const unitIds = new Map((await conn.select({ id: units.id, code: units.code }).from(units)).map((u) => [u.code, u.id]));
+  const ids = new Map<string, string>();
+  for (const a of DEMO_ACCOUNTS) {
+    const unitId = a.unit ? (unitIds.get(a.unit) ?? null) : null;
+    const { id } = await createUserWithPassword(conn, {
+      email: a.email,
+      name: a.name,
+      password: DEMO_PASSWORD,
+      mustChangePassword: true,
+      unitId,
+      isDemo: true,
+    });
+    await conn.update(user).set({ unitId }).where(eq(user.id, id));
+    await grantRoleByCode(conn, id, a.role);
+    ids.set(a.role, id);
+  }
+  // Khoa Nhiệt: gán trưởng đơn vị và đầu mối 5S mẫu.
+  const nhiet = unitIds.get("K-NHIET");
+  if (nhiet)
+    await conn
+      .update(units)
+      .set({ headUserId: ids.get("unit_head")!, coordinatorUserId: ids.get("unit_focal")! })
+      .where(eq(units.id, nhiet));
 }

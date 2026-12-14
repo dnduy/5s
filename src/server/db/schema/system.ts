@@ -14,6 +14,7 @@ import {
 import { auditActionEnum, jobStatusEnum, mediaKindEnum } from "../enums";
 import { createdAt, id, updatedAt } from "./_common";
 import { user } from "./auth";
+import { areas } from "./org";
 
 export const settings = pgTable("settings", {
   id: id(),
@@ -54,8 +55,8 @@ export const media = pgTable(
     blobUrl: text("blob_url").notNull(),
     thumbUrl: text("thumb_url"),
     kind: mediaKindEnum("kind").notNull(),
-    // FK tới areas/cycles/criteria được thêm ở giai đoạn tạo các bảng đó.
-    areaId: uuid("area_id"),
+    // FK tới cycles/criteria được thêm ở giai đoạn tạo các bảng đó.
+    areaId: uuid("area_id").references(() => areas.id),
     cycleId: uuid("cycle_id"),
     criterionId: uuid("criterion_id"),
     uploadedBy: uuid("uploaded_by")

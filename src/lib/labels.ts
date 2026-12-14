@@ -70,3 +70,49 @@ export const mediaKindLabels: Record<MediaKind, string> = {
   redtag: "Ảnh thẻ đỏ",
   other: "Ảnh khác",
 };
+
+// ---------- P01 ----------
+export const UNIT_TYPES = ["faculty", "office", "center"] as const;
+export type UnitType = (typeof UNIT_TYPES)[number];
+export const unitTypeLabels: Record<UnitType, string> = {
+  faculty: "Khoa",
+  office: "Phòng",
+  center: "Trung tâm",
+};
+
+export const RISK_LEVELS = ["high", "normal"] as const;
+export type RiskLevel = (typeof RISK_LEVELS)[number];
+export const riskLevelLabels: Record<RiskLevel, string> = {
+  high: "Rủi ro cao",
+  normal: "Bình thường",
+};
+
+export const PERMISSION_SCOPES = ["global", "unit", "assigned"] as const;
+export type PermissionScope = (typeof PERMISSION_SCOPES)[number];
+export const permissionScopeLabels: Record<PermissionScope, string> = {
+  global: "Toàn trường",
+  unit: "Đơn vị mình",
+  assigned: "Khu vực được giao",
+};
+
+export const ROLE_CODES = ["admin", "coordinator", "unit_head", "unit_focal", "auditor", "member", "leadership"] as const;
+export type RoleCode = (typeof ROLE_CODES)[number];
+export const roleLabels: Record<RoleCode, string> = {
+  admin: "Quản trị hệ thống",
+  coordinator: "Ban Điều phối 5S",
+  unit_head: "Trưởng đơn vị",
+  unit_focal: "Đầu mối 5S đơn vị",
+  auditor: "Kiểm tra viên nội bộ",
+  member: "Thành viên đơn vị",
+  leadership: "Lãnh đạo nhà trường",
+};
+
+export const PEER_GROUP_LABELS: Record<string, string> = {
+  classroom: "Phòng học",
+  lab: "Phòng thí nghiệm / Lab",
+  workshop: "Xưởng thực hành",
+  office: "Văn phòng",
+  storage: "Kho",
+  public: "Khu vực công cộng",
+  sport: "Sân thể chất",
+};

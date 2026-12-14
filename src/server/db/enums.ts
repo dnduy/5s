@@ -24,3 +24,8 @@ export const auditActionEnum = pgEnum("audit_action", [
 ]);
 
 export const mediaKindEnum = pgEnum("media_kind", ["before", "after", "sample_pass", "sample_fail", "redtag", "other"]);
+
+// P01
+export const unitTypeEnum = pgEnum("unit_type", ["faculty", "office", "center"]);
+export const riskLevelEnum = pgEnum("risk_level", ["high", "normal"]);
+export const permissionScopeEnum = pgEnum("permission_scope", ["global", "unit", "assigned"]);

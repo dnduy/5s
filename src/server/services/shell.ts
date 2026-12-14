@@ -1,4 +1,5 @@
-import { NAV, type NavGroup, type NavItem } from "@/lib/nav";
+import { filterNav, mobileItems, type NavGroup, type NavItem } from "@/lib/nav";
+import { roleLabels } from "@/lib/labels";
 import type { Actor } from "@/server/authz/actor";
 
 export interface ShellData {
@@ -11,7 +12,7 @@ export interface ShellData {
 
 /** Dữ liệu cho khung ứng dụng: menu theo quyền, huy hiệu, chân sidebar. */
 export async function getShellData(actor: Actor): Promise<ShellData> {
-  const groups = NAV;
-  const mobile = groups.flatMap((g) => g.items).filter((i) => i.mobile).slice(0, 5);
-  return { groups, mobile, badges: {}, user: { name: actor.name, roleLabel: "" }, foot: null };
+  const groups = filterNav(actor.perms);
+  const roleLabel = actor.roles.length ? actor.roles.map((r) => roleLabels[r]).join(", ") : "Chưa được gán vai trò";
+  return { groups, mobile: mobileItems(groups), badges: {}, user: { name: actor.name, roleLabel }, foot: null };
 }

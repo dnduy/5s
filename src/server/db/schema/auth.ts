@@ -1,4 +1,5 @@
-import { bigint, boolean, index, integer, pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+import { bigint, boolean, index, integer, pgTable, text, timestamp, uuid, varchar, type AnyPgColumn } from "drizzle-orm/pg-core";
+import { units } from "./org";
 import { createdAt, id, updatedAt } from "./_common";
 
 // Bảng do Better Auth dùng (user/session/account/verification/rate_limit) + cột nghiệp vụ của docs/03.
@@ -11,8 +12,8 @@ export const user = pgTable("user", {
   image: text("image"),
   createdAt: createdAt(),
   updatedAt: updatedAt(),
-  // Cột bổ sung (docs/03 mục 1). unit_id thêm FK ở P01 khi có bảng units.
-  unitId: uuid("unit_id"),
+  // Cột bổ sung (docs/03 mục 1).
+  unitId: uuid("unit_id").references((): AnyPgColumn => units.id),
   phone: varchar("phone", { length: 30 }),
   isActive: boolean("is_active").notNull().default(true),
   lastLoginAt: timestamp("last_login_at", { withTimezone: true }),

@@ -3,7 +3,8 @@ export interface NavItem {
   href: string;
   label: string;
   icon: string;
-  perm?: string | string[];
+  /** Hiện khi người dùng có ít nhất một quyền trong danh sách. Bỏ trống = mọi người đã đăng nhập. */
+  perm?: string[];
   mobile?: string;
   badge?: "corrective" | "alerts";
 }
@@ -12,9 +13,46 @@ export interface NavGroup {
   items: NavItem[];
 }
 
+const ORG_VIEW = ["units.manage", "areas.manage", "areas.assign_responsible", "dashboard.school", "dashboard.unit"];
+
 export const NAV: NavGroup[] = [
   {
     label: "Điều hành",
     items: [{ href: "/", label: "Trang chủ", icon: "layout-dashboard", mobile: "Trang chủ" }],
   },
+  {
+    label: "Tổ chức",
+    items: [
+      { href: "/units", label: "Đơn vị", icon: "building", perm: ORG_VIEW },
+      { href: "/areas", label: "Khu vực", icon: "map-pin", perm: ORG_VIEW, mobile: "Khu vực" },
+      {
+        href: "/config-warnings",
+        label: "Cảnh báo cấu hình",
+        icon: "shield",
+        perm: ["areas.manage", "areas.assign_responsible"],
+      },
+    ],
+  },
+  {
+    label: "Quản trị",
+    items: [
+      { href: "/admin/users", label: "Người dùng", icon: "users", perm: ["users.manage"] },
+      { href: "/admin/settings", label: "Tham số hệ thống", icon: "settings", perm: ["settings.manage"] },
+      { href: "/audit", label: "Nhật ký thao tác", icon: "history", perm: ["audit.view"] },
+    ],
+  },
 ];
+
+/** Lọc menu theo tập quyền; bỏ nhóm rỗng. */
+export function filterNav(perms: { has(p: string): boolean }, nav: NavGroup[] = NAV): NavGroup[] {
+  return nav
+    .map((g) => ({ ...g, items: g.items.filter((i) => !i.perm || i.perm.some((p) => perms.has(p))) }))
+    .filter((g) => g.items.length > 0);
+}
+
+export function mobileItems(groups: NavGroup[], max = 5): NavItem[] {
+  return groups
+    .flatMap((g) => g.items)
+    .filter((i) => i.mobile)
+    .slice(0, max);
+}
