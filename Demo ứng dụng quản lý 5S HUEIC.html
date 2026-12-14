@@ -1,0 +1,827 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+<meta name="color-scheme" content="light dark" />
+<link rel="icon" href="data:," />
+<title>Demo ứng dụng quản lý 5S HUEIC</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700;800&family=IBM+Plex+Mono:wght@500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    color-scheme: light dark;
+    --bg:#F3F5F1; --surface:#FFFFFF; --surface2:#EDF1EC; --ink:#17251F; --muted:#5B6B62; --faint:#84948A;
+    --line:#DCE3DA; --primary:#0B6B4F; --primary-dark:#084C38; --primary-soft:#E1EFE6;
+    --red:#BE3A2B; --red-soft:#FBEAE7; --amber:#B96A00; --amber-soft:#FBF0DC; --blue:#2563A8; --blue-soft:#E4EDF8;
+    --teal:#0E7C7B; --violet:#6C4FA1;
+    --s1:#BE3A2B; --s2:#D97A06; --s3:#0E7C7B; --s4:#2563A8; --s5:#5B4A8A;
+    --shadow:0 1px 2px rgba(23,37,31,.06),0 8px 24px rgba(23,37,31,.05);
+    --radius:14px;
+  }
+  @media (prefers-color-scheme: dark){
+    :root{
+      --bg:#111613; --surface:#1B221E; --surface2:#232B26; --ink:#E9EFEA; --muted:#A7B5AB; --faint:#7E8F84;
+      --line:#2E3831; --primary:#3DBE92; --primary-dark:#3DBE92; --primary-soft:#17362A;
+      --red:#F0806F; --red-soft:#3D211C; --amber:#E8A94C; --amber-soft:#3A2C14; --blue:#7FB0E8; --blue-soft:#1C2C42;
+      --teal:#4CC4C2; --violet:#B49AE0;
+      --s1:#F0806F; --s2:#E8A94C; --s3:#4CC4C2; --s4:#7FB0E8; --s5:#B49AE0;
+      --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
+    }
+  }
+  *,*::before,*::after{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:var(--bg);color:var(--ink);font-family:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",sans-serif;font-size:15px;line-height:1.55;-webkit-font-smoothing:antialiased}
+  h1,h2,h3,h4,p,ul,ol,figure{margin:0}
+  ul{padding:0;list-style:none}
+  button{font:inherit;cursor:pointer}
+  .mono{font-family:"IBM Plex Mono",ui-monospace,monospace}
+
+  /* ===== App shell ===== */
+  .app{display:grid;grid-template-columns:248px 1fr;min-height:100vh}
+  .sidebar{background:var(--surface);border-right:1px solid var(--line);padding:20px 14px;display:flex;flex-direction:column;gap:6px;position:sticky;top:0;height:100vh;overflow-y:auto}
+  .brand{display:flex;align-items:center;gap:11px;padding:2px 8px 16px;border-bottom:1px solid var(--line);margin-bottom:14px}
+  .brand-mark{width:42px;height:42px;border-radius:11px;background:var(--primary);color:#fff;display:grid;place-items:center;font-weight:800;font-size:15px;letter-spacing:.02em;flex:none}
+  .brand b{display:block;font-size:15.5px;line-height:1.25}
+  .brand span{display:block;font-size:11.5px;color:var(--muted);line-height:1.35;margin-top:2px}
+  .nav-label{font-size:11px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--faint);padding:10px 10px 5px}
+  .nav-btn{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:none;border:0;border-radius:10px;padding:10px;color:var(--ink);font-weight:500;font-size:14px}
+  .nav-btn svg{flex:none;opacity:.75}
+  .nav-btn:hover{background:var(--surface2)}
+  .nav-btn.active{background:var(--primary-soft);color:var(--primary-dark);font-weight:700}
+  .nav-btn.active svg{opacity:1}
+  .nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:11px;font-weight:700;min-width:20px;height:20px;border-radius:99px;display:grid;place-items:center;padding:0 6px}
+  .nav-badge.amber{background:var(--amber)}
+  .side-foot{margin-top:auto;background:var(--surface2);border-radius:12px;padding:13px 14px}
+  .side-foot b{font-size:13px;display:block}
+  .side-foot p{font-size:12px;color:var(--muted);margin-top:3px}
+  .progress{height:7px;background:var(--line);border-radius:99px;overflow:hidden;margin-top:9px}
+  .progress i{display:block;height:100%;background:var(--primary);border-radius:99px}
+
+  .main{min-width:0;padding:22px 26px 90px;max-width:1180px;width:100%;margin:0 auto}
+  .topbar{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-bottom:18px}
+  .topbar h1{font-size:23px;font-weight:800;letter-spacing:-.01em}
+  .topbar .sub{color:var(--muted);font-size:13.5px;margin-top:2px}
+  .top-actions{display:flex;gap:9px;flex-wrap:wrap;align-items:center}
+  .select,.btn{border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:10px;padding:9px 13px;font-size:13.5px;font-weight:600}
+  .btn-primary{background:var(--primary);border-color:var(--primary);color:#fff}
+  @media (prefers-color-scheme: dark){.btn-primary{color:#0B1F17}}
+  .btn:hover{filter:brightness(.97)}
+  .demo-tag{display:inline-flex;align-items:center;gap:6px;background:var(--amber-soft);color:var(--amber);font-size:12px;font-weight:700;border-radius:99px;padding:5px 11px}
+  .demo-tag::before{content:"";width:7px;height:7px;border-radius:99px;background:var(--amber)}
+
+  .view{display:none}
+  .view.active{display:block;animation:fade .25s ease}
+  @keyframes fade{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+  @media (prefers-reduced-motion: reduce){.view.active{animation:none}}
+
+  /* ===== Alert banner ===== */
+  .alert-banner{display:flex;gap:13px;align-items:flex-start;background:var(--red-soft);border:1px solid var(--red);border-radius:var(--radius);padding:14px 16px;margin-bottom:18px}
+  .alert-banner .ic{width:36px;height:36px;flex:none;border-radius:10px;background:var(--red);color:#fff;display:grid;place-items:center}
+  .alert-banner b{font-size:14.5px}
+  .alert-banner p{font-size:13.5px;color:var(--ink);opacity:.85;margin-top:2px}
+  .alert-banner button{margin-left:auto;flex:none;background:var(--red);color:#fff;border:0;border-radius:9px;padding:8px 13px;font-weight:700;font-size:13px}
+
+  /* ===== KPI ===== */
+  .kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-bottom:18px}
+  .kpi{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .kpi .lbl{font-size:12.5px;color:var(--muted);font-weight:600}
+  .kpi .val{font-size:29px;font-weight:800;letter-spacing:-.02em;margin-top:4px;line-height:1.1}
+  .kpi .val small{font-size:14px;color:var(--muted);font-weight:600}
+  .kpi .delta{font-size:12.5px;margin-top:5px;font-weight:600}
+  .up{color:var(--primary)} .down{color:var(--red)} .warn{color:var(--amber)}
+
+  .grid2{display:grid;grid-template-columns:1.55fr 1fr;gap:13px;margin-bottom:13px}
+  .grid2b{display:grid;grid-template-columns:1fr 1.55fr;gap:13px}
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:18px;box-shadow:var(--shadow)}
+  .card h3{font-size:15.5px;font-weight:700}
+  .card .hint{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .card-head{display:flex;justify-content:space-between;align-items:flex-start;gap:10px;margin-bottom:13px}
+  .card-head a{font-size:13px;font-weight:700;color:var(--primary);text-decoration:none;white-space:nowrap}
+
+  /* ranking table */
+  .tbl{width:100%;border-collapse:collapse;font-size:13.5px}
+  .tbl th{text-align:left;font-size:11.5px;letter-spacing:.05em;text-transform:uppercase;color:var(--faint);font-weight:700;padding:7px 8px;border-bottom:1px solid var(--line)}
+  .tbl td{padding:10px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+  .tbl tr:last-child td{border-bottom:0}
+  .tbl .num{text-align:right;font-variant-numeric:tabular-nums}
+  .rank-n{width:26px;height:26px;border-radius:8px;background:var(--surface2);display:grid;place-items:center;font-weight:800;font-size:12.5px}
+  .rank-n.top{background:var(--primary);color:#fff}
+  @media (prefers-color-scheme: dark){.rank-n.top{color:#0B1F17}}
+  .score{font-weight:800;font-size:15px}
+  .pill{display:inline-block;font-size:11.5px;font-weight:700;border-radius:99px;padding:3px 9px;white-space:nowrap}
+  .pill-xs{background:var(--primary-soft);color:var(--primary-dark)}
+  .pill-tot{background:var(--blue-soft);color:var(--blue)}
+  .pill-dat{background:var(--amber-soft);color:var(--amber)}
+  .pill-kem{background:var(--red-soft);color:var(--red)}
+  .pill-done{background:var(--primary-soft);color:var(--primary-dark)}
+  .pill-doing{background:var(--blue-soft);color:var(--blue)}
+  .pill-over{background:var(--red-soft);color:var(--red)}
+  .pill-soon{background:var(--amber-soft);color:var(--amber)}
+  .trend{font-weight:700;font-size:12.5px;white-space:nowrap}
+  .bar-mini{height:6px;border-radius:99px;background:var(--line);width:74px;overflow:hidden;display:inline-block;vertical-align:middle}
+  .bar-mini i{display:block;height:100%;border-radius:99px}
+
+  /* 5S bars */
+  .srow{display:grid;grid-template-columns:118px 1fr 44px;gap:11px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
+  .srow:last-child{border-bottom:0}
+  .srow .sname{font-size:13.5px;font-weight:600}
+  .srow .sname span{display:block;font-size:11.5px;color:var(--muted);font-weight:500}
+  .sbar{height:10px;background:var(--surface2);border-radius:99px;overflow:hidden}
+  .sbar i{display:block;height:100%;border-radius:99px}
+  .srow .sval{font-weight:800;text-align:right;font-variant-numeric:tabular-nums}
+
+  /* task list */
+  .task{display:flex;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+  .task:last-child{border-bottom:0}
+  .task .dot{width:10px;height:10px;border-radius:99px;margin-top:6px;flex:none}
+  .task b{font-size:14px;display:block}
+  .task p{font-size:12.5px;color:var(--muted);margin-top:1px}
+  .task .meta{margin-left:auto;text-align:right;flex:none}
+  .task .meta .due{font-size:12px;font-weight:700}
+  .task .meta .unit{font-size:11.5px;color:var(--muted)}
+
+  .legend{display:flex;gap:16px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:10px}
+  .legend i{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:5px;vertical-align:-1px}
+  svg text{font-family:"Be Vietnam Pro",sans-serif}
+
+  /* ===== Checklist ===== */
+  .area-tabs{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}
+  .area-tab{border:1px solid var(--line);background:var(--surface);border-radius:99px;padding:8px 14px;font-size:13.5px;font-weight:600;color:var(--ink)}
+  .area-tab.active{background:var(--primary);border-color:var(--primary);color:#fff}
+  @media (prefers-color-scheme: dark){.area-tab.active{color:#0B1F17}}
+  .check-layout{display:grid;grid-template-columns:1.6fr .9fr;gap:13px;align-items:start}
+  .crit{border:1px solid var(--line);border-radius:12px;padding:13px 14px;margin-bottom:10px;background:var(--surface)}
+  .crit-top{display:flex;gap:10px;align-items:flex-start}
+  .crit-code{font-family:"IBM Plex Mono",monospace;font-size:11.5px;font-weight:600;color:#fff;border-radius:7px;padding:3px 8px;flex:none;margin-top:1px}
+  .crit b{font-size:14px;line-height:1.4}
+  .crit p{font-size:12.5px;color:var(--muted);margin-top:2px}
+  .crit .w{margin-left:auto;font-size:11.5px;color:var(--faint);white-space:nowrap;font-weight:600}
+  .score-btns{display:flex;gap:6px;margin-top:11px;flex-wrap:wrap;align-items:center}
+  .score-btns .cap{font-size:12px;color:var(--muted);font-weight:600;margin-right:2px}
+  .sb{width:38px;height:38px;border-radius:10px;border:1.5px solid var(--line);background:var(--surface);font-weight:800;font-size:14px;color:var(--ink)}
+  .sb:hover{border-color:var(--primary)}
+  .sb.sel-0{background:#6B7A70;border-color:#6B7A70;color:#fff}
+  .sb.sel-1{background:var(--red);border-color:var(--red);color:#fff}
+  .sb.sel-2{background:var(--amber);border-color:var(--amber);color:#fff}
+  .sb.sel-3{background:var(--blue);border-color:var(--blue);color:#fff}
+  .sb.sel-4{background:var(--primary);border-color:var(--primary);color:#fff}
+  .sb-na{width:auto;padding:0 12px;font-size:12.5px;font-weight:700}
+  .sb-na.sel-na{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+  .score-sticky{position:sticky;top:18px}
+  .gauge-num{font-size:46px;font-weight:800;letter-spacing:-.03em;line-height:1}
+  .gauge-num small{font-size:17px;color:var(--muted);font-weight:600}
+  .scale-note{font-size:12.5px;color:var(--muted);margin-top:10px;line-height:1.6}
+  .scale-note b{color:var(--ink)}
+  .flow{display:flex;flex-wrap:wrap;gap:0;align-items:center;margin:4px 0 18px}
+  .flow-step{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;background:var(--surface);border:1px solid var(--line);border-radius:99px;padding:7px 13px}
+  .flow-step.on{background:var(--primary-soft);border-color:var(--primary);color:var(--primary-dark)}
+  .flow-arrow{color:var(--faint);padding:0 6px;font-weight:700}
+
+  /* ===== Forecast ===== */
+  .fc-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:13px}
+  .fc-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .fc-card .unit{font-weight:700;font-size:14.5px}
+  .fc-card .area{font-size:12px;color:var(--muted)}
+  .fc-big{display:flex;align-items:baseline;gap:8px;margin:10px 0 2px}
+  .fc-big .n{font-size:32px;font-weight:800;letter-spacing:-.02em}
+  .fc-card .range{font-size:12px;color:var(--muted)}
+  .risk{display:inline-block;font-size:11.5px;font-weight:800;border-radius:99px;padding:3px 10px;margin-top:9px}
+  .risk-high{background:var(--red-soft);color:var(--red)}
+  .risk-mid{background:var(--amber-soft);color:var(--amber)}
+  .risk-low{background:var(--primary-soft);color:var(--primary-dark)}
+  .fc-card .why{font-size:12.5px;color:var(--muted);margin-top:9px;line-height:1.55}
+  .alert-item{display:flex;gap:12px;padding:13px 0;border-bottom:1px solid var(--line);align-items:flex-start}
+  .alert-item:last-child{border-bottom:0}
+  .alert-item .lvl{flex:none;font-size:11px;font-weight:800;border-radius:7px;padding:4px 8px;margin-top:2px}
+  .lvl-1{background:var(--blue-soft);color:var(--blue)}
+  .lvl-2{background:var(--amber-soft);color:var(--amber)}
+  .lvl-3{background:var(--red-soft);color:var(--red)}
+  .alert-item b{font-size:14px;display:block}
+  .alert-item p{font-size:12.5px;color:var(--muted);margin-top:1px}
+  .alert-item .ack{margin-left:auto;flex:none;border:1px solid var(--line);background:var(--surface);border-radius:9px;padding:7px 12px;font-size:12.5px;font-weight:700}
+  .alert-item .ack.done{background:var(--primary-soft);border-color:var(--primary);color:var(--primary-dark)}
+  .rule-tbl td{font-size:13px}
+
+  /* ===== Guide / training ===== */
+  .area-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:13px;margin-bottom:13px}
+  .area-card{background:var(--surface);border:1px solid var(--line);border-radius:var(--radius);padding:16px;box-shadow:var(--shadow)}
+  .area-card h4{font-size:14.5px}
+  .area-card .cnt{font-size:12px;color:var(--muted);margin-top:2px}
+  .area-card ul{margin-top:10px}
+  .area-card li{font-size:12.5px;color:var(--muted);padding:4px 0 4px 16px;position:relative}
+  .area-card li::before{content:"";position:absolute;left:2px;top:11px;width:6px;height:6px;border-radius:99px;background:var(--primary)}
+  .s5-steps{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}
+  .s5-step{border-radius:12px;padding:14px;color:#fff;min-height:118px}
+  .s5-step b{font-size:15px;display:block}
+  .s5-step span{font-size:11px;opacity:.85;font-weight:600;letter-spacing:.04em}
+  .s5-step p{font-size:12px;margin-top:7px;line-height:1.5;opacity:.95}
+  .train-row{display:grid;grid-template-columns:1fr auto;gap:6px 14px;padding:12px 0;border-bottom:1px solid var(--line);align-items:center}
+  .train-row:last-child{border-bottom:0}
+  .train-row b{font-size:14px}
+  .train-row p{font-size:12.5px;color:var(--muted)}
+  .train-row .progress{margin:0;grid-column:1/-1}
+
+  .foot-note{font-size:12px;color:var(--faint);margin-top:22px;text-align:center;line-height:1.6}
+
+  /* mobile nav */
+  .mobile-nav{display:none}
+  @media (max-width:960px){
+    .app{grid-template-columns:1fr}
+    .sidebar{display:none}
+    .main{padding:16px 14px 96px}
+    .kpis{grid-template-columns:1fr 1fr}
+    .grid2,.grid2b,.check-layout{grid-template-columns:1fr}
+    .fc-grid,.area-grid{grid-template-columns:1fr}
+    .s5-steps{grid-template-columns:1fr 1fr}
+    .score-sticky{position:static}
+    .mobile-nav{display:grid;grid-template-columns:repeat(5,1fr);position:fixed;bottom:0;left:0;right:0;background:var(--surface);border-top:1px solid var(--line);z-index:50;padding:6px 4px calc(6px + env(safe-area-inset-bottom))}
+    .mobile-nav button{background:none;border:0;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10.5px;font-weight:600;color:var(--muted);padding:6px 2px;border-radius:9px;position:relative}
+    .mobile-nav button.active{color:var(--primary)}
+    .mobile-nav .nb{position:absolute;top:2px;right:calc(50% - 20px);background:var(--red);color:#fff;font-size:9.5px;font-weight:800;min-width:16px;height:16px;border-radius:99px;display:grid;place-items:center}
+    .tbl .hide-m{display:none}
+    .topbar h1{font-size:20px}
+  }
+</style>
+</head>
+<body>
+<div class="app">
+
+  <!-- ============ SIDEBAR ============ -->
+  <aside class="sidebar">
+    <div class="brand">
+      <div class="brand-mark">5S</div>
+      <div><b>Quản lý 5S HUEIC</b><span>Trường Cao đẳng Công nghiệp Huế</span></div>
+    </div>
+    <div class="nav-label">Điều hành</div>
+    <button class="nav-btn active" data-view="dashboard"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Tổng quan</button>
+    <button class="nav-btn" data-view="checklist"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>Tự đánh giá 5S</button>
+    <button class="nav-btn" data-view="fix"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg>Khắc phục <span class="nav-badge" id="fixBadge">7</span></button>
+    <div class="nav-label">Phân tích</div>
+    <button class="nav-btn" data-view="forecast"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Dự báo &amp; Cảnh báo <span class="nav-badge amber" id="alertBadge">5</span></button>
+    <button class="nav-btn" data-view="guide"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Checklist &amp; Đào tạo</button>
+    <div class="side-foot">
+      <b>Kỳ đánh giá Tháng 11/2026</b>
+      <p>Đã nộp báo cáo: 9/11 đơn vị</p>
+      <div class="progress"><i style="width:82%"></i></div>
+    </div>
+  </aside>
+
+  <!-- ============ MAIN ============ -->
+  <main class="main">
+    <div class="topbar">
+      <div>
+        <h1 id="pageTitle">Tổng quan hoạt động 5S</h1>
+        <p class="sub" id="pageSub">Kỳ Tháng 11/2026 · Học kỳ I, năm học 2026–2027 · Ban Điều phối 5S</p>
+      </div>
+      <div class="top-actions">
+        <span class="demo-tag">Bản demo — dữ liệu mẫu</span>
+        <select class="select" id="periodSel" aria-label="Chọn kỳ đánh giá">
+          <option>Kỳ Tháng 11/2026</option><option>Kỳ Tháng 10/2026</option><option>Kỳ Tháng 09/2026</option><option>Tổng kết Học kỳ I</option>
+        </select>
+        <button class="btn btn-primary" id="exportBtn">Xuất báo cáo CSV</button>
+      </div>
+    </div>
+
+    <!-- ===== VIEW: DASHBOARD ===== -->
+    <section class="view active" id="view-dashboard">
+      <div class="alert-banner">
+        <div class="ic"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 3 2.5 20h19L12 3z"/><path d="M12 10v4M12 17.5v.5"/></svg></div>
+        <div><b>3 việc khắc phục an toàn đã quá hạn</b>
+          <p>Lối thoát hiểm bị chặn tại Xưởng thực hành Ô tô (quá hạn 2 ngày) · Bình chữa cháy bị che tại Kho vật tư · Thiếu PPE tại Phòng thí nghiệm Hóa — Khoa Nhiệt. Theo quy chế, quá hạn 3 ngày sẽ leo thang lên Trưởng đơn vị và Ban Điều phối.</p></div>
+        <button data-goto="fix">Xử lý ngay</button>
+      </div>
+
+      <div class="kpis">
+        <div class="kpi"><div class="lbl">Điểm 5S trung bình toàn trường</div><div class="val">78,4<small> /100</small></div><div class="delta up">▲ +2,4 so với kỳ Tháng 10 (76,0)</div></div>
+        <div class="kpi"><div class="lbl">Đơn vị đã nộp tự đánh giá</div><div class="val">9<small> /11</small></div><div class="delta warn">2 đơn vị chưa nộp — hạn 25/11</div></div>
+        <div class="kpi"><div class="lbl">Việc khắc phục đang mở</div><div class="val">23</div><div class="delta down">3 việc an toàn quá hạn · 5 việc hạn trong 3 ngày</div></div>
+        <div class="kpi"><div class="lbl">Thẻ đỏ tồn đọng</div><div class="val">12</div><div class="delta warn">4 thẻ quá mốc xử lý 7 ngày</div></div>
+      </div>
+
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><div><h3>Xếp hạng đơn vị — Kỳ Tháng 11/2026</h3><p class="hint">8 đơn vị theo cấu trúc thật của HUEIC (toàn trường 9/11 đơn vị đã nộp, điểm trung bình chung 78,4) · Điểm có trọng số, quy về 100 · Ngưỡng: ≥90 Xuất sắc · ≥75 Tốt · ≥60 Đạt · &lt;60 Cần cải thiện</p></div></div>
+          <table class="tbl" id="rankTable">
+            <thead><tr><th>#</th><th>Đơn vị / Khu vực</th><th class="num">Điểm</th><th class="hide-m">Xếp loại</th><th class="num hide-m">Dự báo kỳ tới</th><th class="num">Xu hướng</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Điểm theo từng chữ S</h3><p class="hint">Trung bình toàn trường, kỳ này</p></div></div>
+          <div id="sBars"></div>
+          <p class="scale-note"><b>Đọc nhanh:</b> S3 Sạch sẽ đang là điểm yếu nhất toàn trường và đã tụt 2 kỳ liên tiếp — xem chi tiết ở mục Dự báo.</p>
+        </div>
+      </div>
+
+      <div class="grid2b">
+        <div class="card">
+          <div class="card-head"><div><h3>Xu hướng điểm toàn trường</h3><p class="hint">6 kỳ gần nhất + dự báo kỳ Tháng 12</p></div><a href="#" data-goto="forecast">Xem dự báo →</a></div>
+          <svg viewBox="0 0 340 190" width="100%" role="img" aria-label="Biểu đồ xu hướng điểm 5S toàn trường">
+            <line x1="34" y1="20" x2="34" y2="160" stroke="var(--line)"/><line x1="34" y1="160" x2="330" y2="160" stroke="var(--line)"/>
+            <line x1="34" y1="90" x2="330" y2="90" stroke="var(--line)" stroke-dasharray="3 4"/>
+            <text x="28" y="94" text-anchor="end" font-size="9.5" fill="var(--faint)">75</text>
+            <text x="28" y="164" text-anchor="end" font-size="9.5" fill="var(--faint)">60</text>
+            <text x="28" y="24" text-anchor="end" font-size="9.5" fill="var(--faint)">90</text>
+            <path d="M50 118 L100 106 L150 110 L200 92 L250 96 L300 84" fill="none" stroke="var(--primary)" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M300 84 L326 74" fill="none" stroke="var(--amber)" stroke-width="2.6" stroke-dasharray="5 4" stroke-linecap="round"/>
+            <g fill="var(--primary)"><circle cx="50" cy="118" r="3.6"/><circle cx="100" cy="106" r="3.6"/><circle cx="150" cy="110" r="3.6"/><circle cx="200" cy="92" r="3.6"/><circle cx="250" cy="96" r="3.6"/><circle cx="300" cy="84" r="3.6"/></g>
+            <circle cx="326" cy="74" r="3.6" fill="var(--amber)"/>
+            <g font-size="9.5" fill="var(--muted)" text-anchor="middle"><text x="50" y="176">T6</text><text x="100" y="176">T7</text><text x="150" y="176">T8</text><text x="200" y="176">T9</text><text x="250" y="176">T10</text><text x="300" y="176">T11</text><text x="326" y="176" fill="var(--amber)" font-weight="700">T12*</text></g>
+            <g font-size="10" font-weight="700" fill="var(--ink)" text-anchor="middle"><text x="50" y="106">71</text><text x="100" y="94">74</text><text x="150" y="98">73</text><text x="200" y="80">77</text><text x="250" y="84">76</text><text x="300" y="72">78,4</text><text x="326" y="62" fill="var(--amber)">80</text></g>
+          </svg>
+          <div class="legend"><span><i style="background:var(--primary)"></i>Điểm thực tế</span><span><i style="background:var(--amber)"></i>* Dự báo kỳ tới</span></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Việc cần xử lý trước</h3><p class="hint">Ưu tiên: an toàn → quá hạn → sắp đến hạn</p></div><a href="#" data-goto="fix">Tất cả việc →</a></div>
+          <div id="urgentTasks"></div>
+        </div>
+      </div>
+      <p class="foot-note">Quy trình chuẩn: Đơn vị tự đánh giá → Ban Điều phối duyệt / chấm độc lập → Sinh yêu cầu khắc phục có hạn → Đơn vị gửi ảnh sau → Ban Điều phối xác nhận hoàn thành. Mọi điểm trừ đều gắn ảnh minh chứng và lưu vết người chấm.</p>
+    </section>
+
+    <!-- ===== VIEW: CHECKLIST ===== -->
+    <section class="view" id="view-checklist">
+      <div class="flow">
+        <span class="flow-step on">1 · Tự đánh giá</span><span class="flow-arrow">→</span>
+        <span class="flow-step">2 · Gửi báo cáo + ảnh</span><span class="flow-arrow">→</span>
+        <span class="flow-step">3 · Ban Điều phối duyệt</span><span class="flow-arrow">→</span>
+        <span class="flow-step">4 · Khắc phục</span><span class="flow-arrow">→</span>
+        <span class="flow-step">5 · Xác nhận &amp; xếp hạng</span>
+      </div>
+      <p style="font-size:13.5px;color:var(--muted);margin-bottom:11px"><b style="color:var(--ink)">9 bộ checklist riêng cho 9 loại khu vực</b> — mỗi loại một tab riêng, không dùng chung và không gộp chung: Phòng học lý thuyết · Lab CNTT · Lab Chăm sóc sắc đẹp · Xưởng thực hành · Phòng thí nghiệm (Hóa) · Phòng làm việc · Kho Vật Tư · Khu vực công cộng · Sân thể chất. Bấm vào từng tab để chấm bộ tiêu chí của khu vực đó (bản demo hiển thị 10 tiêu chí tiêu biểu / bộ, trích từ bộ gốc 16–20 tiêu chí).</p>
+      <div class="area-tabs" id="areaTabs"></div>
+      <div class="check-layout">
+        <div>
+          <div id="critList"></div>
+          <button class="btn btn-primary" id="submitEval" style="width:100%;padding:13px">Gửi báo cáo tự đánh giá cho Ban Điều phối</button>
+          <p id="submitMsg" style="display:none;margin-top:10px;font-size:13.5px;font-weight:600;color:var(--primary)"></p>
+        </div>
+        <div class="card score-sticky">
+          <p class="hint" style="font-size:12.5px;color:var(--muted);font-weight:600">ĐIỂM TỰ ĐÁNH GIÁ</p>
+          <div class="gauge-num" style="margin-top:6px"><span id="gaugeNum">—</span><small> /100</small></div>
+          <div style="margin:12px 0 4px"><span class="pill pill-dat" id="gaugePill">Chưa chấm đủ</span></div>
+          <div class="progress" style="height:10px;margin-top:12px"><i id="gaugeBar" style="width:0%;background:var(--primary)"></i></div>
+          <p class="scale-note">Thang điểm từng tiêu chí: <b>4</b> Xuất sắc · <b>3</b> Tốt · <b>2</b> Đạt · <b>1</b> Chưa đạt · <b>0</b> Không áp dụng (loại khỏi mẫu số, không tính 0 điểm).<br><br>Điểm tổng = Σ(điểm × trọng số) ÷ Σ(4 × trọng số của tiêu chí áp dụng) × 100.<br><br>Tiêu chí chấm <b>1 điểm</b> sẽ tự sinh yêu cầu khắc phục: lỗi an toàn hạn <b>3 ngày</b>, lỗi sắp xếp / vệ sinh hạn <b>7 ngày</b>.</p>
+          <div style="border-top:1px solid var(--line);margin-top:14px;padding-top:13px">
+            <p style="font-size:13px;font-weight:700">Tiến độ chấm</p>
+            <p style="font-size:12.5px;color:var(--muted);margin-top:3px" id="evalProgress">Đã chấm 0/10 tiêu chí · Ảnh minh chứng bắt buộc với tiêu chí dưới 3 điểm</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== VIEW: FIX ===== -->
+    <section class="view" id="view-fix">
+      <p style="font-size:13.5px;color:var(--muted);margin-bottom:13px">Danh sách dưới đây là <b style="color:var(--ink)">8 việc ưu tiên</b> trong tổng số 23 việc khắc phục đang mở toàn trường, xếp theo mức độ an toàn và hạn xử lý.</p>
+      <div class="area-tabs" id="fixFilters">
+        <button class="area-tab active" data-f="all">Tất cả (8)</button>
+        <button class="area-tab" data-f="over">Quá hạn (3)</button>
+        <button class="area-tab" data-f="doing">Đang khắc phục (3)</button>
+        <button class="area-tab" data-f="wait">Chờ xác nhận (2)</button>
+      </div>
+      <div class="card" style="padding:6px 18px">
+        <div id="fixList"></div>
+      </div>
+      <p class="foot-note">Đơn vị chỉ được gửi ảnh sau và đề nghị xác nhận — việc chỉ đóng khi Ban Điều phối 5S xác nhận đạt. Quá hạn 3 ngày: cảnh báo leo thang lên Trưởng đơn vị. Quá hạn 7 ngày: đưa vào báo cáo tuần toàn trường.</p>
+    </section>
+
+    <!-- ===== VIEW: FORECAST ===== -->
+    <section class="view" id="view-forecast">
+      <div class="fc-grid" id="fcGrid"></div>
+      <div class="grid2">
+        <div class="card">
+          <div class="card-head"><div><h3>Dự báo điểm Xưởng thực hành Ô tô — Khoa Ô tô</h3><p class="hint">Trung bình trượt 3 kỳ + độ dốc xu hướng, kèm khoảng tin cậy</p></div></div>
+          <svg viewBox="0 0 340 200" width="100%" role="img" aria-label="Biểu đồ dự báo điểm Xưởng thực hành Ô tô">
+            <line x1="34" y1="16" x2="34" y2="162" stroke="var(--line)"/><line x1="34" y1="162" x2="330" y2="162" stroke="var(--line)"/>
+            <line x1="34" y1="76" x2="330" y2="76" stroke="var(--red)" stroke-dasharray="3 4" opacity=".65"/>
+            <text x="328" y="70" text-anchor="end" font-size="9.5" fill="var(--red)" font-weight="700">Ngưỡng Đạt = 60</text>
+            <line x1="34" y1="40" x2="330" y2="40" stroke="var(--line)" stroke-dasharray="3 4"/>
+            <text x="328" y="34" text-anchor="end" font-size="9.5" fill="var(--faint)">Ngưỡng Tốt = 75</text>
+            <path d="M215 96 L262 108 L310 120 L310 78 L262 66 L215 62 Z" fill="var(--amber)" opacity=".16"/>
+            <path d="M45 62 L100 74 L155 84 L215 92" fill="none" stroke="var(--primary)" stroke-width="2.6" stroke-linecap="round"/>
+            <path d="M215 92 L262 104 L310 116" fill="none" stroke="var(--amber)" stroke-width="2.6" stroke-dasharray="5 4" stroke-linecap="round"/>
+            <g fill="var(--primary)"><circle cx="45" cy="62" r="3.6"/><circle cx="100" cy="74" r="3.6"/><circle cx="155" cy="84" r="3.6"/><circle cx="215" cy="92" r="3.6"/></g>
+            <g fill="var(--amber)"><circle cx="262" cy="104" r="3.6"/><circle cx="310" cy="116" r="3.6"/></g>
+            <g font-size="9.5" fill="var(--muted)" text-anchor="middle"><text x="45" y="178">T8: 82</text><text x="100" y="178">T9: 79</text><text x="155" y="178">T10: 75</text><text x="215" y="178">T11: 70</text><text x="262" y="178" fill="var(--amber)" font-weight="700">T12*: 66</text><text x="310" y="178" fill="var(--amber)" font-weight="700">T1*: 61</text></g>
+          </svg>
+          <p class="scale-note">Điểm tụt đều 4 kỳ (82 → 79 → 75 → 70). Nếu không can thiệp, dự báo Tháng 12 còn <b>≈66 điểm</b> (khoảng tin cậy 60–72) và chạm ngưỡng Đạt vào Tháng 1/2027. Nguyên nhân chính: S3 Sạch sẽ và tiêu chí shadow board bị trừ lặp lại 3 kỳ.</p>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Tiêu chí nguy cơ cao nhất toàn trường</h3><p class="hint">Bị trừ điểm lặp lại — kỳ tới gần như chắc chắn bị trừ tiếp nếu không sửa gốc</p></div></div>
+          <div id="riskList"></div>
+        </div>
+      </div>
+      <div class="grid2b">
+        <div class="card">
+          <div class="card-head"><div><h3>Trung tâm cảnh báo</h3><p class="hint">Đơn vị phải bấm xác nhận đã đọc — chưa xác nhận vẫn tính là chưa xử lý</p></div></div>
+          <div id="alertList"></div>
+        </div>
+        <div class="card">
+          <div class="card-head"><div><h3>Quy tắc cảnh báo 3 mức</h3><p class="hint">Hệ thống chạy tự động hằng đêm, không cần người bấm</p></div></div>
+          <table class="tbl rule-tbl">
+            <thead><tr><th>Mức</th><th>Điều kiện</th><th>Gửi tới</th></tr></thead>
+            <tbody>
+              <tr><td><span class="pill pill-tot">NHẮC</span></td><td>Trước hạn 3 ngày: nộp báo cáo, kiểm tra định kỳ, hạn khắc phục, hạn xử lý thẻ đỏ, hạn đào tạo</td><td>Đầu mối 5S đơn vị</td></tr>
+              <tr><td><span class="pill pill-dat">CẢNH BÁO</span></td><td>Đến hạn chưa xong · Điểm tụt 2 kỳ liên tiếp · Tiêu chí an toàn bị chấm 1 điểm (báo ngay trong ngày)</td><td>Đầu mối 5S + Đội trưởng 5S</td></tr>
+              <tr><td><span class="pill pill-kem">LEO THANG</span></td><td>Quá hạn 3 ngày · Tụt trên 10 điểm trong 1 kỳ · Đơn vị chưa qua đào tạo cơ bản nhưng đã được giao chấm</td><td>Trưởng khoa/phòng + Ban Điều phối</td></tr>
+              <tr><td><span class="pill pill-kem">BÁO CÁO TUẦN</span></td><td>Quá hạn 7 ngày chưa xử lý</td><td>Đưa vào báo cáo tuần toàn trường</td></tr>
+            </tbody>
+          </table>
+          <p class="scale-note" style="margin-top:12px"><b>Giai đoạn 2</b> (khi có từ 6 kỳ dữ liệu trở lên): bổ sung dự báo xác suất rớt hạng và phân cụm đơn vị có cùng mẫu lỗi. Giai đoạn 1 dùng quy tắc + xu hướng như trên — giải thích được, Ban Điều phối dám dùng cho thi đua.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== VIEW: GUIDE ===== -->
+    <section class="view" id="view-guide">
+      <div class="card" style="margin-bottom:13px">
+        <div class="card-head"><div><h3>Năm bước 5S — chuẩn thực hiện tại HUEIC</h3><p class="hint">Theo Hướng dẫn thực hiện 5S thí điểm v1.0, năm học 2025–2026</p></div></div>
+        <div class="s5-steps">
+          <div class="s5-step" style="background:var(--s1)"><span>S1 · SEIRI</span><b>Sàng lọc</b><p>Dán thẻ đỏ vật không dùng, phân loại giữ / dán thẻ / loại bỏ. Thẻ đỏ xử lý dứt điểm trong 7 ngày.</p></div>
+          <div class="s5-step" style="background:var(--s2)"><span>S2 · SEITON</span><b>Sắp xếp</b><p>Sơ đồ bố trí A3, shadow board cho dụng cụ, kẻ vạch vị trí. Mọi vật có vị trí cố định và nhãn.</p></div>
+          <div class="s5-step" style="background:var(--s3)"><span>S3 · SEISO</span><b>Sạch sẽ</b><p>Tổng vệ sinh lần đầu, sau đó lịch vệ sinh ngày / tuần theo ca. Vệ sinh gắn với kiểm tra máy.</p></div>
+          <div class="s5-step" style="background:var(--s4)"><span>S4 · SEIKETSU</span><b>Săn sóc</b><p>Nội quy khu vực, ảnh trạng thái chuẩn treo tại chỗ, SOP 1 trang cho từng vị trí làm việc.</p></div>
+          <div class="s5-step" style="background:var(--s5)"><span>S5 · SHITSUKE</span><b>Sẵn sàng</b><p>Kiểm tra 5 phút đầu / cuối buổi, nhật ký 5S hằng ngày, tự chấm điểm tuần và duy trì kỷ luật.</p></div>
+        </div>
+      </div>
+      <div class="area-grid" id="areaGrid"></div>
+      <div class="card">
+        <div class="card-head"><div><h3>Đào tạo nội bộ 5S</h3><p class="hint">Chưa hoàn thành khóa cơ bản thì chưa được giao quyền chấm điểm</p></div></div>
+        <div id="trainList"></div>
+      </div>
+    </section>
+
+  </main>
+</div>
+
+<!-- ============ MOBILE NAV ============ -->
+<nav class="mobile-nav">
+  <button class="active" data-view="dashboard"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>Tổng quan</button>
+  <button data-view="checklist"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 6h11M9 12h11M9 18h11"/><path d="m3.5 6 1.2 1.2L7 5M3.5 12l1.2 1.2L7 11M3.5 18l1.2 1.2L7 17"/></svg>Đánh giá</button>
+  <button data-view="fix"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14.7 6.3a4.5 4.5 0 0 0-6 6L3 18l3 3 5.7-5.7a4.5 4.5 0 0 0 6-6L14 13l-3-3 3.7-3.7z"/></svg>Khắc phục<span class="nb" id="fixBadgeM">6</span></button>
+  <button data-view="forecast"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 17l6-6 4 4 8-8"/><path d="M15 7h6v6"/></svg>Dự báo<span class="nb" id="alertBadgeM" style="background:var(--amber)">5</span></button>
+  <button data-view="guide"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5v14z"/><path d="M4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5"/></svg>Hướng dẫn</button>
+</nav>
+
+<script>
+/* ================= DATA (mẫu cho demo) ================= */
+var RANKING = [
+  {unit:"Khoa CNTT – Kinh tế số", area:"Lab CNTT", score:91.2, fc:92, trend:"+3,1", up:true},
+  {unit:"Khoa CNTT – Kinh tế số", area:"Lab Chăm sóc sắc đẹp", score:86.0, fc:85, trend:"+1,2", up:true},
+  {unit:"Phòng Đào tạo", area:"Phòng làm việc", score:82.5, fc:84, trend:"+0,8", up:true},
+  {unit:"Khoa Điện", area:"Xưởng thực hành Điện", score:80.0, fc:81, trend:"+2,0", up:true},
+  {unit:"Khoa Nhiệt", area:"Phòng thí nghiệm Hóa", score:77.5, fc:76, trend:"−1,1", up:false},
+  {unit:"Khoa Cơ bản", area:"Sân thể chất", score:74.0, fc:75, trend:"+0,6", up:true},
+  {unit:"Khoa Ô tô", area:"Xưởng thực hành Ô tô", score:70.0, fc:66, trend:"−5,0", up:false},
+  {unit:"Phòng Quản trị Đầu tư", area:"Giảng đường & khu vực công cộng", score:66.0, fc:64, trend:"−2,4", up:false}
+];
+var SBARS = [
+  {s:"S1", name:"Sàng lọc", jp:"Seiri", val:82, color:"var(--s1)"},
+  {s:"S2", name:"Sắp xếp", jp:"Seiton", val:79, color:"var(--s2)"},
+  {s:"S3", name:"Sạch sẽ", jp:"Seiso", val:71, color:"var(--s3)"},
+  {s:"S4", name:"Săn sóc", jp:"Seiketsu", val:80, color:"var(--s4)"},
+  {s:"S5", name:"Sẵn sàng", jp:"Shitsuke", val:77, color:"var(--s5)"}
+];
+var TASKS = [
+  {id:1, title:"Lối thoát hiểm Xưởng thực hành Ô tô bị vật tư chặn", unit:"Khoa Ô tô · Tiêu chí S24 — An toàn", sev:"an toàn", due:"Hạn 05/11", status:"over", statusTxt:"Quá hạn 2 ngày", days:-2},
+  {id:2, title:"Bình chữa cháy tại Kho vật tư bị thùng hàng che khuất", unit:"Phòng Quản trị Đầu tư · Tiêu chí S25 — An toàn", sev:"an toàn", due:"Hạn 06/11", status:"over", statusTxt:"Quá hạn 1 ngày", days:-1},
+  {id:3, title:"Thiếu PPE cho sinh viên ca thực hành Hóa phân tích", unit:"Khoa Nhiệt — PTN Hóa · Tiêu chí S53 — An toàn", sev:"an toàn", due:"Hạn 07/11", status:"over", statusTxt:"Quá hạn hôm nay", days:0},
+  {id:4, title:"Shadow board xưởng Điện thiếu 6 vị trí dụng cụ, chưa kẻ lại vạch", unit:"Khoa Điện · Tiêu chí S22 — Sắp xếp", sev:"sắp xếp", due:"Hạn 10/11", status:"doing", statusTxt:"Đang khắc phục", days:3},
+  {id:5, title:"Sàn Lab CNTT còn dây cáp lòng thòng sau hàng máy 3", unit:"Khoa CNTT – Kinh tế số · Tiêu chí S33 — Sạch sẽ", sev:"vệ sinh", due:"Hạn 11/11", status:"doing", statusTxt:"Đang khắc phục", days:4},
+  {id:6, title:"Hồ sơ năm 2023 chưa đóng thùng, còn để dưới gầm bàn", unit:"Phòng Đào tạo · Tiêu chí S13 — Sàng lọc", sev:"sắp xếp", due:"Hạn 12/11", status:"doing", statusTxt:"Đang khắc phục", days:5},
+  {id:7, title:"Đã gửi ảnh sau: kẻ lại vạch lối đi hành lang giảng đường Dãy C", unit:"Phòng Quản trị Đầu tư · Tiêu chí S42 — Săn sóc", sev:"vệ sinh", due:"Gửi 06/11", status:"wait", statusTxt:"Chờ Ban ĐP xác nhận", days:null},
+  {id:8, title:"Đã gửi ảnh sau: bổ sung nhãn FIFO kệ hóa chất Kho 2", unit:"Phòng Quản trị Đầu tư · Tiêu chí S44 — Săn sóc", sev:"sắp xếp", due:"Gửi 05/11", status:"wait", statusTxt:"Chờ Ban ĐP xác nhận", days:null}
+];
+var FORECASTS = [
+  {unit:"Khoa Ô tô — Xưởng thực hành Ô tô", area:"Xưởng thực hành · 20 tiêu chí", now:70.0, fc:66, lo:60, hi:72, risk:"high", riskTxt:"NGUY CƠ CAO", why:"Tụt 4 kỳ liên tiếp (82 → 79 → 75 → 70). S3 và shadow board trừ lặp 3 kỳ. Nếu giữ nguyên tốc độ tụt, Tháng 1/2027 chạm ngưỡng Đạt (60)."},
+  {unit:"Phòng Quản trị Đầu tư — Giảng đường & khu vực công cộng", area:"Phòng học LT + Khu vực công cộng · 16 + 16 tiêu chí", now:66.0, fc:64, lo:58, hi:70, risk:"high", riskTxt:"NGUY CƠ CAO", why:"Đã sát ngưỡng Đạt. Nhà vệ sinh và hành lang giảng đường là lỗi lặp lại 3 kỳ, 4 thẻ đỏ quá mốc 7 ngày chưa xử lý."},
+  {unit:"Khoa Nhiệt — Phòng thí nghiệm Hóa", area:"Phòng thí nghiệm · 16 tiêu chí", now:77.5, fc:76, lo:71, hi:81, risk:"mid", riskTxt:"THEO DÕI", why:"Điểm chững và hơi tụt. Rủi ro chính: thiếu PPE ca thực hành và tủ hút, MSDS cần rà soát lại trước kỳ tới."},
+  {unit:"Khoa CNTT – Kinh tế số — Lab CNTT", area:"Lab CNTT · 16 tiêu chí", now:91.2, fc:92, lo:89, hi:95, risk:"low", riskTxt:"ỔN ĐỊNH", why:"Giữ Xuất sắc 3 kỳ liên tiếp. Điểm cần giữ: lịch vệ sinh máy cuối ca và nhật ký bàn giao ca thực hành."},
+  {unit:"Khoa CNTT – Kinh tế số — Lab Chăm sóc sắc đẹp", area:"Lab Sắc Đẹp · 16 tiêu chí", now:86.0, fc:85, lo:81, hi:89, risk:"low", riskTxt:"ỔN ĐỊNH", why:"Kỳ đầu áp dụng checklist riêng cho lab sắc đẹp, điểm Tốt và ổn định. Cần giữ khâu khử khuẩn dụng cụ sau mỗi buổi và kiểm mỹ phẩm hết hạn."},
+  {unit:"Khoa Cơ bản — Sân thể chất", area:"Sân Thể Chất · 16 tiêu chí", now:74.0, fc:75, lo:70, hi:80, risk:"mid", riskTxt:"THEO DÕI", why:"Nhích nhẹ nhờ kiểm tra dụng cụ trước giờ học. Rủi ro mùa mưa: mặt sân đọng nước, rêu trơn ở khu vực ít nắng."}
+];
+var RISKS = [
+  {code:"S34", name:"Sàn xưởng còn dầu mỡ / phoi sau ca thực hành", where:"Xưởng Ô tô, Xưởng Điện · lặp 3 kỳ", color:"var(--s3)"},
+  {code:"S22", name:"Dụng cụ chưa về đúng vị trí shadow board cuối ca", where:"Khoa Ô tô, Khoa Điện · lặp 3 kỳ", color:"var(--s2)"},
+  {code:"S45", name:"Nhà vệ sinh không có chữ ký xác nhận ca vệ sinh", where:"Phòng Quản trị Đầu tư phụ trách · lặp 4 kỳ", color:"var(--s4)"},
+  {code:"S13", name:"Hồ sơ hết niên hạn chưa lập danh mục hủy / lưu kho", where:"Phòng Đào tạo, Phòng Hành chính, Trung tâm Tuyển sinh · lặp 2 kỳ", color:"var(--s1)"}
+];
+var ALERTS = [
+  {lvl:3, lvlTxt:"LEO THANG", title:"Khoa Ô tô: khắc phục an toàn quá hạn 2 ngày", desc:"Lối thoát hiểm Xưởng thực hành Ô tô bị chặn — sẽ đưa lên Trưởng khoa và Ban Điều phối nếu quá hạn 3 ngày.", ack:false},
+  {lvl:3, lvlTxt:"LEO THANG", title:"Phòng Quản trị Đầu tư: 4 thẻ đỏ quá mốc xử lý 7 ngày", desc:"Tại kho và khu vực công cộng. Theo hướng dẫn v1.0 còn 2 mốc mâu thuẫn (3–5 ngày và 2 tuần) — app đang áp mốc thống nhất 7 ngày chờ Ban Điều phối chốt chính thức.", ack:false},
+  {lvl:2, lvlTxt:"CẢNH BÁO", title:"Tiêu chí an toàn chấm 1 điểm tại PTN Hóa — Khoa Nhiệt", desc:"Thiếu PPE ca thực hành — cảnh báo phát ngay trong ngày, không chờ cuối kỳ.", ack:false},
+  {lvl:2, lvlTxt:"CẢNH BÁO", title:"Điểm toàn trường: S3 Sạch sẽ tụt 2 kỳ liên tiếp", desc:"71 điểm, thấp nhất trong 5 chữ S. Đề xuất đưa vệ sinh cuối ca vào nội dung đào tạo Tháng 12.", ack:false},
+  {lvl:1, lvlTxt:"NHẮC", title:"2 đơn vị chưa nộp tự đánh giá kỳ Tháng 11", desc:"Hạn nộp 25/11/2026. Nhắc tự động trước hạn 3 ngày cho đầu mối 5S của đơn vị.", ack:false}
+];
+var AREAS = [
+  {name:"Phòng học lý thuyết", cnt:"16 tiêu chí · Phòng Quản trị Đầu tư phụ trách giảng đường", pts:["Bàn ghế đúng sơ đồ lớp, bảng sạch sau giờ học","Máy chiếu, điều hòa được kiểm tra trước giờ học","Không để rác, đồ cá nhân, tài liệu thừa sau ca học"]},
+  {name:"Lab CNTT", cnt:"16 tiêu chí · Khoa CNTT – Kinh tế số", pts:["Máy đánh số, sơ đồ vị trí máy treo tại phòng","Phần mềm bản quyền, SOP khởi động / tắt máy","Cấm ăn uống trong lab, dây cáp gọn theo máng"]},
+  {name:"Lab Chăm sóc sắc đẹp", cnt:"16 tiêu chí · Khoa CNTT – Kinh tế số", pts:["Mỹ phẩm hết hạn dán thẻ đỏ, tách riêng chờ xử lý","Khăn sạch / khăn đã dùng / găng dùng 1 lần để riêng, có nhãn","Khử khuẩn bề mặt và dụng cụ sau mỗi buổi, chất thải hóa chất thu gom riêng"]},
+  {name:"Xưởng thực hành", cnt:"20 tiêu chí · Khoa Điện, Khoa Ô tô, Khoa Nhiệt", pts:["Shadow board, vạch vàng / đỏ, lối thoát hiểm thông thoáng","FIFO vật tư, PPE đầy đủ, bình chữa cháy không bị che","Nhật ký bàn giao ca, vệ sinh máy sau ca (PM sơ cấp)"]},
+  {name:"Phòng thí nghiệm", cnt:"16 tiêu chí · Khoa Nhiệt — Lab Hóa", pts:["Hóa chất có nhãn, MSDS tại chỗ, tủ hút hoạt động, hóa chất tương thích","Thiết bị hiệu chuẩn đúng hạn, sổ theo dõi sử dụng","Chất thải nguy hại thu gom riêng, không đổ hóa chất xuống bồn rửa"]},
+  {name:"Phòng làm việc", cnt:"16 tiêu chí · Khoa Cơ bản, Phòng Đào tạo, Phòng Hành chính, Trung tâm Tuyển sinh, Phòng Quản trị Đầu tư", pts:["Hồ sơ phân loại theo năm / loại, có danh mục tra cứu","Tài liệu mật cất tủ khóa, mặt bàn chỉ để hồ sơ đang xử lý","Không để thùng carton dưới gầm bàn, dây điện gọn"]},
+  {name:"Kho vật tư", cnt:"20 tiêu chí · Phòng Quản trị Đầu tư & các khoa có kho", pts:["FIFO, nhãn kệ 2 lớp, kiểm tra hạn dùng định kỳ","Lối đi trong kho ≥ 1,2 m, vạch phân khu còn rõ","Hàng hỏng, hết hạn tách khu riêng và dán thẻ đỏ"]},
+  {name:"Khu vực công cộng", cnt:"16 tiêu chí · Phòng Quản trị Đầu tư phụ trách (giảng đường, nhà vệ sinh, hành lang, nhà xe, sân trường)", pts:["Hành lang, cầu thang không để đồ, biển chỉ dẫn còn rõ","Nhà vệ sinh có lịch vệ sinh và chữ ký xác nhận ca","Mỗi khu vực giao 1 người phụ trách cụ thể, không để trách nhiệm chung chung"]},
+  {name:"Sân thể chất", cnt:"16 tiêu chí · Khoa Cơ bản", pts:["Dụng cụ hỏng tách riêng, dán thẻ đỏ chờ sửa / thay","Vạch sân rõ, cột và lưới đúng vị trí cố định trước giờ học","Mặt sân không nước đọng / rêu trơn, sổ mượn trả dụng cụ đầy đủ"]}
+];
+var TRAINING = [
+  {name:"Khóa 5S cơ bản — toàn thể CBVC & sinh viên trực xưởng", desc:"5S là gì, chuẩn khu vực của mình, cách chụp ảnh minh chứng trước / sau", pct:86, txt:"412/480 người đã hoàn thành · 68 người chưa học"},
+  {name:"Khóa Trưởng đơn vị & đầu mối 5S", desc:"Lập kế hoạch 5S, tự đánh giá theo checklist, quản lý việc khắc phục và thẻ đỏ", pct:74, txt:"37/50 người đã hoàn thành"},
+  {name:"Khóa Auditor nội bộ 5S", desc:"Chấm theo bằng chứng, viết nhận xét, tránh chấm cảm tính, chấm chéo giữa các đơn vị", pct:58, txt:"14/24 người đã hoàn thành · lớp bổ sung mở 18/11"},
+  {name:"Khóa Lãnh đạo — đọc dashboard & thi đua", desc:"Đọc xếp hạng, dự báo xu hướng và dùng kết quả 5S cho thi đua, cải tiến", pct:92, txt:"23/25 người đã hoàn thành"}
+];
+/* Checklist demo: 10 tiêu chí / loại khu vực (2 cho mỗi chữ S), trích từ bộ tiêu chí gốc */
+var S_META = {1:{n:"S1 Sàng lọc",c:"#BE3A2B"},2:{n:"S2 Sắp xếp",c:"#D97A06"},3:{n:"S3 Sạch sẽ",c:"#0E7C7B"},4:{n:"S4 Săn sóc",c:"#2563A8"},5:{n:"S5 Sẵn sàng",c:"#5B4A8A"}};
+var CHECKLISTS = {
+  "Xưởng thực hành":[
+    {code:"S11",s:1,w:3,t:"Vật tư, dụng cụ hỏng, phế liệu được phân loại khỏi khu vực làm việc",d:"Không còn vật không dùng trong danh mục tại vị trí làm việc"},
+    {code:"S14",s:1,w:2,t:"Thẻ đỏ được dán và xử lý đúng mốc 7 ngày",d:"Sổ theo dõi thẻ đỏ cập nhật, không thẻ nào quá hạn"},
+    {code:"S22",s:2,w:3,t:"Dụng cụ có vị trí cố định trên shadow board, đủ và đúng vị trí cuối ca",d:"Đối chiếu ảnh trạng thái chuẩn treo tại xưởng"},
+    {code:"S24",s:2,w:4,t:"Lối đi, lối thoát hiểm thông thoáng, kẻ vạch vàng / đỏ rõ ràng",d:"Tiêu chí an toàn — chấm 1 điểm sẽ cảnh báo ngay trong ngày"},
+    {code:"S32",s:3,w:3,t:"Sàn xưởng không dầu mỡ, phoi kim loại sau ca thực hành",d:"Kiểm tra tại thời điểm cuối ca, có ảnh minh chứng"},
+    {code:"S34",s:3,w:2,t:"Máy được vệ sinh sau ca, thùng rác phân loại đúng",d:"Theo lịch PM sơ cấp của xưởng"},
+    {code:"S41",s:4,w:2,t:"Có bảng nội quy an toàn và biển cảnh báo tại vị trí nguy hiểm",d:"Nội quy còn hiệu lực, không rách / che khuất"},
+    {code:"S44",s:4,w:2,t:"Có lịch bảo trì máy và lịch vệ sinh ca / kíp treo công khai",d:"Lịch của tháng hiện tại, có người phụ trách từng ca"},
+    {code:"S52",s:5,w:3,t:"Sinh viên đeo PPE đầy đủ khi vận hành máy",d:"Tiêu chí an toàn — quan sát trực tiếp tại ca thực hành"},
+    {code:"S54",s:5,w:2,t:"Có nhật ký bàn giao ca đầy đủ, ký xác nhận 2 ca",d:"Nhật ký 7 ngày gần nhất không bỏ trống ngày"}
+  ],
+  "Phòng học lý thuyết":[
+    {code:"S11",s:1,w:2,t:"Không còn tài liệu, đồ dùng thừa không thuộc phòng học",d:"Tủ phòng học chỉ chứa vật dụng trong danh mục"},
+    {code:"S13",s:1,w:2,t:"Bàn ghế hỏng được dán nhãn và báo sửa, không để lẫn bàn ghế tốt",d:"Danh sách báo sửa gửi CSVC trong tuần"},
+    {code:"S21",s:2,w:3,t:"Bàn ghế xếp đúng sơ đồ lớp treo tại phòng",d:"Đối chiếu sơ đồ A4 dán sau cửa phòng"},
+    {code:"S23",s:2,w:2,t:"Bảng, bục giảng, khay phấn / bút đúng vị trí quy định",d:"Kiểm tra sau giờ học cuối ngày"},
+    {code:"S31",s:3,w:3,t:"Sàn, bảng sạch sau giờ học, không rác dưới ngăn bàn",d:"Ảnh minh chứng chụp cuối ngày học"},
+    {code:"S33",s:3,w:2,t:"Cửa kính, quạt, rèm sạch, không bám bụi",d:"Theo lịch vệ sinh tuần của dãy phòng"},
+    {code:"S41",s:4,w:3,t:"Máy chiếu, điều hòa, hệ thống âm thanh được kiểm tra trước giờ học",d:"Có sổ kiểm tra thiết bị đầu ca học"},
+    {code:"S43",s:4,w:2,t:"Ổ điện, dây điện an toàn, không dây lòng thòng qua lối đi",d:"Tiêu chí an toàn điện"},
+    {code:"S51",s:5,w:2,t:"Giảng viên nhắc sinh viên dọn vệ sinh 5 phút cuối buổi",d:"Quan sát ngẫu nhiên hoặc xác nhận của lớp trực nhật"},
+    {code:"S54",s:5,w:2,t:"Lớp trực nhật ký sổ theo dõi 5S của phòng đầy đủ",d:"Sổ theo dõi tuần hiện tại không bỏ trống"}
+  ],
+  "Phòng làm việc":[
+    {code:"S12",s:1,w:3,t:"Hồ sơ hết niên hạn được lập danh mục lưu kho / hủy theo quy định",d:"Không tự hủy hồ sơ khi chưa có danh mục phê duyệt"},
+    {code:"S14",s:1,w:2,t:"Mặt bàn chỉ để tài liệu đang xử lý, không chất đống hồ sơ cũ",d:"Quan sát tại thời điểm kiểm tra"},
+    {code:"S21",s:2,w:3,t:"Hồ sơ phân loại theo năm / loại, có nhãn và danh mục tra cứu",d:"Lấy ngẫu nhiên 3 hồ sơ phải tìm được trong 2 phút"},
+    {code:"S25",s:2,w:3,t:"Tài liệu mật cất tủ có khóa, không để trên mặt bàn qua đêm",d:"Tiêu chí bảo mật — chấm 1 điểm cảnh báo ngay"},
+    {code:"S31",s:3,w:2,t:"Không để đồ ăn, thùng carton dưới gầm bàn",d:"Kiểm tra gầm bàn và góc phòng"},
+    {code:"S33",s:3,w:2,t:"Khu vực máy in, máy photocopy sạch, giấy vụn bỏ đúng thùng",d:"Giấy in lỗi có thông tin cá nhân phải hủy bằng máy hủy tài liệu"},
+    {code:"S42",s:4,w:2,t:"Có sơ đồ vị trí tủ hồ sơ và quy định lưu trữ treo tại phòng",d:"Nhân viên mới tra cứu được hồ sơ theo sơ đồ"},
+    {code:"S44",s:4,w:2,t:"Lịch vệ sinh phòng và phân công trực tuần công khai",d:"Lịch tháng hiện tại có ký xác nhận"},
+    {code:"S51",s:5,w:2,t:"CBVC dọn mặt bàn gọn trước khi ra về (clear desk)",d:"Quan sát cuối giờ làm việc"},
+    {code:"S53",s:5,w:2,t:"Điểm 5S cải thiện hoặc giữ ổn định so với kỳ trước",d:"Kỳ đầu tiên chưa có kỳ trước — để Không áp dụng"}
+  ],
+  "Kho Vật Tư":[
+    {code:"S11",s:1,w:3,t:"Hàng hỏng, hết hạn được tách khu vực riêng và dán thẻ đỏ",d:"Khu vực hàng chờ xử lý có biển riêng trong kho"},
+    {code:"S13",s:1,w:2,t:"Vật tư không còn nhu cầu sử dụng được lập danh mục thanh lý / điều chuyển",d:"Không để vật tư thừa chiếm lối đi và kệ chứa"},
+    {code:"S21",s:2,w:3,t:"Hàng hóa xếp theo FIFO, nhãn kệ 2 lớp rõ ràng",d:"Lấy ngẫu nhiên 3 mặt hàng kiểm tra hạn dùng"},
+    {code:"S24",s:2,w:3,t:"Lối đi trong kho ≥ 1,2 m, vạch phân khu còn rõ",d:"Đo thực tế tại 2 lối đi chính — tiêu chí an toàn"},
+    {code:"S31",s:3,w:2,t:"Sàn kho khô ráo, không rò rỉ, không bụi bẩn tích tụ ở góc kệ",d:"Kiểm tra khu vực hóa chất và khu phế liệu trong kho"},
+    {code:"S33",s:3,w:2,t:"Thùng rác trong kho đúng vị trí, phế liệu phân loại và thu gom theo lịch",d:"Không để phế liệu lẫn với vật tư đang sử dụng"},
+    {code:"S41",s:4,w:2,t:"Biển chỉ dẫn khu vực kho, nội quy kho và sơ đồ kệ còn rõ, không hư hỏng",d:"Nhân viên mới tra được vị trí vật tư theo sơ đồ kệ"},
+    {code:"S44",s:4,w:2,t:"Sổ kho / thẻ kho khớp thực tế, có lịch kiểm tra hạn dùng định kỳ",d:"Đối chiếu ngẫu nhiên 3 mặt hàng giữa sổ và thực tế"},
+    {code:"S51",s:5,w:2,t:"Nhân viên kho thực hiện đúng quy trình nhập — xuất — sắp xếp sau mỗi lần xuất kho",d:"Đối chiếu sổ xuất nhập 7 ngày gần nhất"},
+    {code:"S53",s:5,w:2,t:"Điểm 5S cải thiện hoặc giữ ổn định so với kỳ trước",d:"Kỳ đầu tiên chưa có kỳ trước — để Không áp dụng"}
+  ],
+  "Khu vực công cộng":[
+    {code:"S11",s:1,w:2,t:"Vật dụng không thuộc khu vực công cộng được dọn khỏi hành lang, cầu thang",d:"Không để bàn ghế, vật tư thừa chiếm hành lang"},
+    {code:"S15",s:1,w:3,t:"Hành lang, cầu thang không để đồ, vật dụng cá nhân, lối thoát hiểm thông thoáng",d:"Tiêu chí an toàn thoát hiểm — chấm 1 điểm cảnh báo ngay"},
+    {code:"S21",s:2,w:2,t:"Biển chỉ dẫn, bảng tin đặt đúng vị trí quy định, nội dung còn rõ",d:"Hành lang, nhà xe, sân trường, khu giảng đường"},
+    {code:"S23",s:2,w:2,t:"Thùng rác phân loại đặt đúng vị trí, có nhãn phân loại rõ ràng",d:"Đặt tại điểm đã quy định trong sơ đồ khu vực"},
+    {code:"S31",s:3,w:3,t:"Nhà vệ sinh, căng tin sạch, có chữ ký xác nhận ca vệ sinh",d:"Bảng xác nhận ca trong ngày hiện tại"},
+    {code:"S35",s:3,w:2,t:"Sàn hành lang, cầu thang và sân trường sạch, không nước đọng / rêu trơn",d:"Kiểm tra sau mưa và giờ cao điểm ra chơi"},
+    {code:"S41",s:4,w:2,t:"Lịch vệ sinh khu công cộng và người phụ trách từng khu vực công khai",d:"Mỗi khu vực giao 1 người phụ trách cụ thể — Phòng Quản trị Đầu tư"},
+    {code:"S44",s:4,w:2,t:"Cây xanh, bồn hoa và khu vực tập kết rác đúng nơi quy định, chăm sóc theo lịch",d:"Không để rác tập kết ngoài khu vực quy định"},
+    {code:"S52",s:5,w:2,t:"Nhân viên phụ trách thực hiện đúng ca trực đã phân công",d:"Đối chiếu sổ ca 7 ngày gần nhất"},
+    {code:"S54",s:5,w:2,t:"Thùng rác phân loại được thu gom đúng lịch, không tràn",d:"Quan sát giờ cao điểm sinh viên ra chơi"}
+  ],
+  "Lab CNTT":[
+    {code:"S11",s:1,w:3,t:"Máy tính, thiết bị hỏng hoặc không còn dùng được dán thẻ đỏ và tách khỏi dãy máy đang học",d:"Không để máy hỏng lẫn trong dãy máy đang sử dụng"},
+    {code:"S13",s:1,w:2,t:"Tài liệu, vật dụng không thuộc lab được dọn khỏi phòng",d:"Chỉ để thiết bị, tài liệu trong danh mục của lab"},
+    {code:"S21",s:2,w:3,t:"Máy được đánh số thứ tự, sơ đồ vị trí máy treo tại phòng và khớp thực tế",d:"Đối chiếu sơ đồ máy với vị trí thực tế trong phòng"},
+    {code:"S23",s:2,w:3,t:"Dây cáp, chuột, bàn phím gọn theo máng cáp, không lòng thòng sau hàng máy",d:"Kiểm tra sau hàng máy và dưới gầm bàn"},
+    {code:"S31",s:3,w:3,t:"Bàn phím, màn hình, mặt bàn sạch bụi sau ca thực hành",d:"Kiểm tra tại thời điểm cuối ca, có ảnh minh chứng"},
+    {code:"S33",s:3,w:2,t:"Sàn lab sạch, không rác, tuyệt đối không ăn uống trong lab",d:"Thùng rác đúng vị trí, không có vỏ đồ ăn / ly nước trong lab"},
+    {code:"S41",s:4,w:3,t:"Phần mềm cài đặt có bản quyền / giấy phép, có danh mục phần mềm treo tại phòng",d:"Đối chiếu danh mục phần mềm với máy thực tế"},
+    {code:"S42",s:4,w:2,t:"SOP khởi động / tắt máy và nội quy lab treo tại vị trí dễ thấy",d:"Sinh viên đọc được SOP trước giờ thực hành"},
+    {code:"S51",s:5,w:2,t:"Sinh viên tắt máy, xếp ghế và dọn vị trí 5 phút cuối buổi",d:"Quan sát cuối buổi hoặc xác nhận của giảng viên phụ trách"},
+    {code:"S53",s:5,w:2,t:"Điểm 5S cải thiện hoặc giữ ổn định so với kỳ trước",d:"Kỳ đầu tiên chưa có kỳ trước — để Không áp dụng"}
+  ],
+  "Phòng thí nghiệm (Hóa)":[
+    {code:"S11",s:1,w:3,t:"Hóa chất hết hạn, mất nhãn hoặc không rõ nguồn gốc được dán thẻ đỏ và tách riêng chờ xử lý",d:"Khu vực hóa chất chờ xử lý có biển riêng, sổ theo dõi cập nhật"},
+    {code:"S14",s:1,w:2,t:"Dụng cụ thủy tinh vỡ, thiết bị hỏng được loại khỏi khu vực thí nghiệm",d:"Không để dụng cụ hỏng lẫn với dụng cụ đang dùng"},
+    {code:"S21",s:2,w:4,t:"Hóa chất xếp theo nhóm tương thích, nhãn đầy đủ, phiếu an toàn hóa chất (MSDS) đặt tại chỗ",d:"Tiêu chí an toàn hóa chất — kiểm tra ngẫu nhiên 3 hóa chất phải có MSDS"},
+    {code:"S23",s:2,w:3,t:"Dụng cụ thí nghiệm có vị trí cố định, tủ hút thông thoáng, không để vật chắn cửa tủ hút",d:"Tủ hút hoạt động tại thời điểm kiểm tra"},
+    {code:"S31",s:3,w:3,t:"Bàn thí nghiệm, bồn rửa sạch sau ca, không còn hóa chất tồn đọng trên mặt bàn",d:"Kiểm tra cuối ca thực hành, có ảnh minh chứng"},
+    {code:"S33",s:3,w:3,t:"Chất thải nguy hại được thu gom riêng theo loại, tuyệt đối không đổ hóa chất xuống bồn rửa chung",d:"Tiêu chí an toàn — thùng thu gom có nhãn riêng từng loại chất thải"},
+    {code:"S41",s:4,w:3,t:"Nội quy an toàn hóa chất, vị trí bình chữa cháy / vòi rửa mắt được treo và chỉ dẫn rõ tại phòng",d:"Sinh viên chỉ được vị trí thiết bị khẩn cấp khi được hỏi"},
+    {code:"S44",s:4,w:2,t:"Thiết bị được hiệu chuẩn đúng hạn, sổ theo dõi sử dụng và bảo trì đầy đủ",d:"Đối chiếu tem hiệu chuẩn với sổ theo dõi"},
+    {code:"S52",s:5,w:4,t:"Sinh viên đeo đầy đủ bảo hộ (găng tay, kính, áo blouse) khi làm thí nghiệm",d:"Tiêu chí an toàn — quan sát trực tiếp tại ca thí nghiệm"},
+    {code:"S53",s:5,w:2,t:"Điểm 5S cải thiện hoặc giữ ổn định so với kỳ trước",d:"Kỳ đầu tiên chưa có kỳ trước — để Không áp dụng"}
+  ],
+  "Lab Chăm sóc sắc đẹp":[
+    {code:"S11",s:1,w:3,t:"Mỹ phẩm, hóa chất hết hạn hoặc không rõ nguồn gốc được dán thẻ đỏ và tách riêng",d:"Kệ hàng chờ xử lý có biển riêng, sổ theo dõi thẻ đỏ cập nhật"},
+    {code:"S13",s:1,w:2,t:"Dụng cụ hỏng, khăn / găng đã qua sử dụng được loại khỏi khu vực thực hành",d:"Không để lẫn dụng cụ hỏng với dụng cụ đang dùng"},
+    {code:"S21",s:2,w:3,t:"Dụng cụ có vị trí cố định trên shadow board / khay có nhãn, đủ và đúng vị trí cuối buổi",d:"Đối chiếu ảnh trạng thái chuẩn treo tại lab"},
+    {code:"S22",s:2,w:3,t:"Khăn sạch, khăn đã dùng và găng dùng 1 lần để riêng từng khu vực có nhãn rõ ràng",d:"Tiêu chí vệ sinh — không để chung 3 loại trong cùng một khay"},
+    {code:"S31",s:3,w:3,t:"Bề mặt giường, ghế, bàn thực hành được khử khuẩn sau mỗi buổi",d:"Có dung dịch khử khuẩn tại chỗ và sổ xác nhận ca"},
+    {code:"S32",s:3,w:3,t:"Dụng cụ (kéo, nhíp, máy) được khử khuẩn / tiệt khuẩn sau mỗi buổi thực hành",d:"Theo quy trình khử khuẩn treo tại lab"},
+    {code:"S33",s:3,w:3,t:"Chất thải và nước thải có hóa chất nhuộm / uốn được thu gom riêng, không đổ ra sàn hoặc bồn rửa chung",d:"Tiêu chí an toàn hóa chất — thùng thu gom có nhãn riêng"},
+    {code:"S41",s:4,w:2,t:"Có nội quy vệ sinh lab và ảnh trạng thái chuẩn treo tại khu vực thực hành",d:"Nội quy còn hiệu lực, sinh viên đọc được trước giờ thực hành"},
+    {code:"S51",s:5,w:2,t:"Sinh viên thực hiện khử khuẩn và thu dọn 5 phút cuối buổi theo phân công",d:"Quan sát cuối buổi hoặc xác nhận của giảng viên phụ trách"},
+    {code:"S53",s:5,w:2,t:"Điểm 5S cải thiện hoặc giữ ổn định so với kỳ trước",d:"Kỳ đầu tiên chưa có kỳ trước — để Không áp dụng"}
+  ],
+  "Sân thể chất":[
+    {code:"S11",s:1,w:3,t:"Dụng cụ thể thao hỏng, rách, mất an toàn được tách riêng và dán thẻ đỏ",d:"Khu vực dụng cụ chờ sửa / thay có biển riêng, không dùng cho giờ học"},
+    {code:"S13",s:1,w:2,t:"Dụng cụ, vật dụng không thuộc sân thể chất được dọn khỏi khu vực sân",d:"Không để bàn ghế, vật tư khác chiếm mặt sân"},
+    {code:"S21",s:2,w:3,t:"Vạch sân rõ ràng, đúng kích thước môn học, không bị mờ / che khuất",d:"Kiểm tra trực tiếp trên mặt sân trước kỳ đánh giá"},
+    {code:"S22",s:2,w:3,t:"Cột, lưới, khung thành đặt đúng vị trí cố định trước giờ học, neo giữ chắc chắn",d:"Tiêu chí an toàn — cột / khung không lung lay khi kiểm tra"},
+    {code:"S31",s:3,w:3,t:"Mặt sân sạch, không nước đọng, không rêu trơn trượt ở khu vực thường xuyên di chuyển",d:"Tiêu chí an toàn — kiểm tra sau mưa và đầu buổi sáng"},
+    {code:"S33",s:3,w:2,t:"Lá cây, rác quanh sân và khán đài được thu gom theo lịch vệ sinh",d:"Thùng rác đặt đúng vị trí, không tràn"},
+    {code:"S41",s:4,w:3,t:"Có quy trình kiểm tra dụng cụ và mặt sân trước mỗi giờ học, có người phụ trách",d:"Sổ kiểm tra trước giờ học của tuần hiện tại"},
+    {code:"S42",s:4,w:2,t:"Sổ mượn trả dụng cụ thể thao ghi đầy đủ, đối chiếu được số lượng thực tế",d:"Lấy ngẫu nhiên 3 dụng cụ phải khớp sổ mượn trả"},
+    {code:"S51",s:5,w:2,t:"Giảng viên và sinh viên thu dọn, trả dụng cụ về đúng vị trí sau giờ học",d:"Quan sát cuối giờ học hoặc xác nhận lớp trực nhật"},
+    {code:"S53",s:5,w:2,t:"Điểm 5S cải thiện hoặc giữ ổn định so với kỳ trước",d:"Kỳ đầu tiên chưa có kỳ trước — để Không áp dụng"}
+  ]
+};
+
+/* ================= RENDER: Dashboard ================= */
+function ratingPill(score){
+  if(score>=90) return '<span class="pill pill-xs">Xuất sắc</span>';
+  if(score>=75) return '<span class="pill pill-tot">Tốt</span>';
+  if(score>=60) return '<span class="pill pill-dat">Đạt</span>';
+  return '<span class="pill pill-kem">Cần cải thiện</span>';
+}
+function barColor(score){ return score>=90?"var(--primary)":score>=75?"var(--blue)":score>=60?"var(--amber)":"var(--red)"; }
+document.querySelector("#rankTable tbody").innerHTML = RANKING.map(function(r,i){
+  return "<tr><td><span class='rank-n"+(i===0?" top":"")+"'>"+(i+1)+"</span></td>"+
+  "<td><b>"+r.unit+"</b><br><span style='font-size:12px;color:var(--muted)'>"+r.area+"</span></td>"+
+  "<td class='num'><span class='score'>"+String(r.score).replace(".",",")+"</span><br><span class='bar-mini'><i style='width:"+r.score+"%;background:"+barColor(r.score)+"'></i></span></td>"+
+  "<td class='hide-m'>"+ratingPill(r.score)+"</td>"+
+  "<td class='num hide-m' style='color:var(--muted);font-weight:700'>≈ "+r.fc+"</td>"+
+  "<td class='num'><span class='trend "+(r.up?"up":"down")+"'>"+(r.up?"▲ ":"▼ ")+r.trend+"</span></td></tr>";
+}).join("");
+document.getElementById("sBars").innerHTML = SBARS.map(function(x){
+  return "<div class='srow'><div class='sname'>"+x.s+" · "+x.name+"<span>"+x.jp+"</span></div><div class='sbar'><i style='width:"+x.val+"%;background:"+x.color+"'></i></div><div class='sval'>"+x.val+"</div></div>";
+}).join("");
+function taskHTML(t, showBtn){
+  var dotColor = t.status==="over"?"var(--red)":t.status==="wait"?"var(--blue)":"var(--amber)";
+  var pillCls = t.status==="over"?"pill-over":t.status==="wait"?"pill-tot":"pill-soon";
+  return "<div class='task'><span class='dot' style='background:"+dotColor+"'></span><div><b>"+t.title+"</b><p>"+t.unit+"</p></div>"+
+  "<div class='meta'><span class='pill "+pillCls+"'>"+t.statusTxt+"</span><div class='due' style='margin-top:4px'>"+t.due+"</div></div></div>";
+}
+document.getElementById("urgentTasks").innerHTML = TASKS.slice(0,4).map(function(t){return taskHTML(t);}).join("");
+
+/* ================= RENDER: Fix view ================= */
+function renderFix(filter){
+  var list = TASKS.filter(function(t){ return filter==="all" || t.status===filter; });
+  document.getElementById("fixList").innerHTML = list.length ? list.map(function(t){return taskHTML(t);}).join("") : "<p style='padding:18px 0;color:var(--muted)'>Không có việc nào ở trạng thái này.</p>";
+  var open = TASKS.filter(function(t){return t.status!=="wait";}).length + 1;
+  var nb = TASKS.filter(function(t){return t.status==="over";}).length + TASKS.filter(function(t){return t.status==="doing";}).length;
+  document.getElementById("fixBadge").textContent = nb;
+  document.getElementById("fixBadgeM").textContent = nb;
+}
+renderFix("all");
+document.getElementById("fixFilters").addEventListener("click", function(e){
+  var b = e.target.closest("[data-f]"); if(!b) return;
+  document.querySelectorAll("#fixFilters .area-tab").forEach(function(x){x.classList.remove("active");});
+  b.classList.add("active"); renderFix(b.getAttribute("data-f"));
+});
+
+/* ================= RENDER: Forecast ================= */
+document.getElementById("fcGrid").innerHTML = FORECASTS.map(function(f){
+  return "<div class='fc-card'><div class='unit'>"+f.unit+"</div><div class='area'>"+f.area+"</div>"+
+  "<div class='fc-big'><span class='n'>≈ "+f.fc+"</span><span style='color:var(--muted);font-weight:600'>điểm kỳ tới</span></div>"+
+  "<div class='range'>Hiện tại "+String(f.now).replace(".",",")+" · Khoảng tin cậy "+f.lo+"–"+f.hi+"</div>"+
+  "<span class='risk risk-"+f.risk+"'>"+f.riskTxt+"</span><p class='why'>"+f.why+"</p></div>";
+}).join("");
+document.getElementById("riskList").innerHTML = RISKS.map(function(r){
+  return "<div class='task'><span class='mono' style='font-size:11.5px;font-weight:600;color:#fff;border-radius:7px;padding:3px 8px;background:"+r.color+";flex:none;margin-top:2px'>"+r.code+"</span><div><b>"+r.name+"</b><p>"+r.where+"</p></div></div>";
+}).join("");
+function renderAlerts(){
+  document.getElementById("alertList").innerHTML = ALERTS.map(function(a,i){
+    return "<div class='alert-item'><span class='lvl lvl-"+a.lvl+"'>"+a.lvlTxt+"</span><div><b>"+a.title+"</b><p>"+a.desc+"</p></div>"+
+    "<button class='ack"+(a.ack?" done":"")+"' data-ack='"+i+"'>"+(a.ack?"✓ Đã xác nhận":"Xác nhận đã đọc")+"</button></div>";
+  }).join("");
+  var unack = ALERTS.filter(function(a){return !a.ack;}).length;
+  document.getElementById("alertBadge").textContent = unack;
+  document.getElementById("alertBadgeM").textContent = unack;
+}
+renderAlerts();
+document.getElementById("alertList").addEventListener("click", function(e){
+  var b = e.target.closest("[data-ack]"); if(!b) return;
+  ALERTS[+b.getAttribute("data-ack")].ack = true; renderAlerts();
+});
+
+/* ================= RENDER: Guide ================= */
+document.getElementById("areaGrid").innerHTML = AREAS.map(function(a){
+  return "<div class='area-card'><h4>"+a.name+"</h4><p class='cnt'>"+a.cnt+"</p><ul>"+a.pts.map(function(p){return "<li>"+p+"</li>";}).join("")+"</ul></div>";
+}).join("");
+document.getElementById("trainList").innerHTML = TRAINING.map(function(t){
+  return "<div class='train-row'><div><b>"+t.name+"</b><p>"+t.desc+"</p></div><span class='pill "+(t.pct>=85?"pill-xs":t.pct>=70?"pill-tot":"pill-dat")+"'>"+t.pct+"% hoàn thành</span><div class='progress'><i style='width:"+t.pct+"%'></i></div><p style='font-size:12px;color:var(--muted)'>"+t.txt+"</p></div>";
+}).join("");
+
+/* ================= CHECKLIST INTERACTIVE ================= */
+var currentArea = "Xưởng thực hành";
+var scores = {}; /* key: area|code -> 0..4 or "na" */
+var TAB_ORDER = ["Phòng học lý thuyết","Lab CNTT","Lab Chăm sóc sắc đẹp","Xưởng thực hành","Phòng thí nghiệm (Hóa)","Phòng làm việc","Kho Vật Tư","Khu vực công cộng","Sân thể chất"];
+var tabsEl = document.getElementById("areaTabs");
+tabsEl.innerHTML = TAB_ORDER.filter(function(k){ return !!CHECKLISTS[k]; }).map(function(k){
+  return "<button class='area-tab"+(k===currentArea?" active":"")+"' data-area='"+k+"'>"+k+"</button>";
+}).join("");
+function fmt(n){ return (Math.round(n*10)/10).toString().replace(".",","); }
+function renderCrits(){
+  var list = CHECKLISTS[currentArea];
+  document.getElementById("critList").innerHTML = list.map(function(c){
+    var key = currentArea+"|"+c.code, sel = scores[key];
+    var btns = [1,2,3,4].map(function(v){
+      return "<button class='sb"+(sel===v?" sel-"+v:"")+"' data-code='"+c.code+"' data-v='"+v+"' aria-label='Chấm "+v+" điểm'>"+v+"</button>";
+    }).join("");
+    btns += "<button class='sb sb-na"+(sel==="na"?" sel-na":"")+"' data-code='"+c.code+"' data-v='na'>Không áp dụng</button>";
+    return "<div class='crit'><div class='crit-top'><span class='crit-code' style='background:"+S_META[c.s].c+"'>"+c.code+"</span><div><b>"+c.t+"</b><p>"+S_META[c.s].n+" · "+c.d+"</p></div><span class='w'>Trọng số ×"+c.w+"</span></div>"+
+    "<div class='score-btns'><span class='cap'>Chấm điểm:</span>"+btns+"</div></div>";
+  }).join("");
+  updateGauge();
+}
+function updateGauge(){
+  var list = CHECKLISTS[currentArea], num=0, den=0, done=0;
+  list.forEach(function(c){
+    var v = scores[currentArea+"|"+c.code];
+    if(v===undefined) return;
+    done++;
+    if(v==="na") return;
+    num += v*c.w; den += 4*c.w;
+  });
+  var pct = den>0 ? num/den*100 : null;
+  document.getElementById("gaugeNum").textContent = pct===null ? "—" : fmt(pct);
+  document.getElementById("gaugeBar").style.width = (pct||0)+"%";
+  var pill = document.getElementById("gaugePill");
+  if(pct===null){ pill.className="pill pill-dat"; pill.textContent="Chưa chấm đủ"; }
+  else if(done<list.length){ pill.className="pill pill-tot"; pill.textContent="Đang chấm — "+ratingText(pct); }
+  else { pill.className = "pill "+(pct>=90?"pill-xs":pct>=75?"pill-tot":pct>=60?"pill-dat":"pill-kem"); pill.textContent = ratingText(pct); }
+  document.getElementById("evalProgress").textContent = "Đã chấm "+done+"/"+list.length+" tiêu chí · Ảnh minh chứng bắt buộc với tiêu chí dưới 3 điểm";
+}
+function ratingText(p){ return p>=90?"Xuất sắc":p>=75?"Tốt":p>=60?"Đạt":"Cần cải thiện"; }
+renderCrits();
+tabsEl.addEventListener("click", function(e){
+  var b = e.target.closest("[data-area]"); if(!b) return;
+  currentArea = b.getAttribute("data-area");
+  document.querySelectorAll("#areaTabs .area-tab").forEach(function(x){x.classList.toggle("active", x.getAttribute("data-area")===currentArea);});
+  renderCrits();
+});
+document.getElementById("critList").addEventListener("click", function(e){
+  var b = e.target.closest("[data-code]"); if(!b) return;
+  var key = currentArea+"|"+b.getAttribute("data-code");
+  var v = b.getAttribute("data-v");
+  scores[key] = v==="na" ? "na" : +v;
+  renderCrits();
+});
+document.getElementById("submitEval").addEventListener("click", function(){
+  var list = CHECKLISTS[currentArea];
+  var done = list.filter(function(c){ return scores[currentArea+"|"+c.code]!==undefined; }).length;
+  var msg = document.getElementById("submitMsg"); msg.style.display="block";
+  if(done<list.length){ msg.style.color="var(--red)"; msg.textContent = "Chưa gửi được: còn "+(list.length-done)+" tiêu chí chưa chấm. Chấm đủ hoặc chọn Không áp dụng cho từng tiêu chí."; return; }
+  var low = list.filter(function(c){ var v=scores[currentArea+"|"+c.code]; return v!==undefined && v!=="na" && v<3; });
+  msg.style.color="var(--primary)";
+  msg.textContent = "✓ Đã gửi báo cáo (bản demo — thao tác chỉ diễn ra trên trang này). Hệ thống tự sinh "+low.length+" yêu cầu khắc phục từ các tiêu chí dưới 3 điểm, hạn 3 ngày cho tiêu chí an toàn và 7 ngày cho tiêu chí còn lại.";
+});
+
+/* ================= NAVIGATION ================= */
+var TITLES = {
+  dashboard:["Tổng quan hoạt động 5S","Kỳ Tháng 11/2026 · Học kỳ I, năm học 2026–2027 · Ban Điều phối 5S"],
+  checklist:["Tự đánh giá 5S theo checklist","Đủ 9 bộ checklist riêng cho 9 loại khu vực · Chấm theo thang 0–4 có trọng số · Ảnh minh chứng bắt buộc"],
+  fix:["Việc khắc phục sau đánh giá","Sinh tự động từ tiêu chí dưới chuẩn · Đóng việc chỉ khi Ban Điều phối xác nhận"],
+  forecast:["Dự báo xu hướng & cảnh báo quá hạn","Dự báo bằng xu hướng + quy tắc, chạy được ngay từ kỳ 2 · Cảnh báo 3 mức, leo thang tự động"],
+  guide:["Bộ checklist 9 loại khu vực & đào tạo nội bộ","Chuẩn hóa từ bộ tiêu chí gốc của trường · Thang 0–4, xếp loại 90 / 75 / 60"]
+};
+function gotoView(v){
+  document.querySelectorAll(".view").forEach(function(x){ x.classList.toggle("active", x.id==="view-"+v); });
+  document.querySelectorAll("[data-view]").forEach(function(x){ x.classList.toggle("active", x.getAttribute("data-view")===v); });
+  document.getElementById("pageTitle").textContent = TITLES[v][0];
+  document.getElementById("pageSub").textContent = TITLES[v][1];
+  window.scrollTo({top:0, behavior:"smooth"});
+}
+document.addEventListener("click", function(e){
+  var nav = e.target.closest("[data-view]");
+  if(nav){ gotoView(nav.getAttribute("data-view")); return; }
+  var go = e.target.closest("[data-goto]");
+  if(go){ e.preventDefault(); gotoView(go.getAttribute("data-goto")); }
+});
+
+/* ================= EXPORT CSV ================= */
+document.getElementById("exportBtn").addEventListener("click", function(){
+  var rows = [["Don vi","Khu vuc","Diem ky Thang 11/2026","Xep loai","Du bao ky toi"]];
+  RANKING.forEach(function(r){ rows.push([r.unit, r.area, String(r.score).replace(".",","), ratingText(r.score), r.fc]); });
+  var csv = "﻿" + rows.map(function(r){ return r.map(function(c){ return '"'+String(c).replace(/"/g,'""')+'"'; }).join(";"); }).join("\r\n");
+  var blob = new Blob([csv], {type:"text/csv;charset=utf-8"});
+  var a = document.createElement("a");
+  a.href = URL.createObjectURL(blob); a.download = "xep-hang-5s-hueic-thang-11-2026.csv";
+  document.body.appendChild(a); a.click(); document.body.removeChild(a);
+  setTimeout(function(){ URL.revokeObjectURL(a.href); }, 2000);
+});
+document.getElementById("periodSel").addEventListener("change", function(){
+  document.getElementById("pageSub").textContent = this.value.replace("Kỳ ","Kỳ ") + " · Học kỳ I, năm học 2026–2027 · Ban Điều phối 5S (dữ liệu mẫu không đổi trong bản demo)";
+});
+</script>
+</body>
+</html>
