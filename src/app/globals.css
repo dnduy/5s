@@ -341,3 +341,6 @@
 .linklike{background:none;border:0;padding:0;color:var(--primary);text-decoration:underline;text-align:left;font:inherit;cursor:pointer}
 .crit details summary{cursor:pointer;color:var(--primary);font-weight:600;margin-top:6px}
 .crit .textarea{width:100%}
+.feed{list-style:none;padding:0;margin:0 0 10px}
+.feed li{padding:8px 0;border-bottom:1px solid var(--line)}
+.feed li:last-child{border-bottom:0}

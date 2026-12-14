@@ -2,7 +2,7 @@ import { and, asc, count, desc, eq, inArray, isNull, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
 import { fmtVN, todayVN } from "@/lib/dates";
-import type { FiveS, SelfAssessmentStatus } from "@/lib/labels";
+import type { SelfAssessmentStatus } from "@/lib/labels";
 import type { DbOrTx } from "@/server/db";
 import {
   areaTypes,
@@ -20,14 +20,16 @@ import {
 import { auditLog } from "@/server/audit/audit-logger";
 import type { Actor } from "@/server/authz/actor";
 import { assertCan, can, scopeOf } from "@/server/authz/authorize";
+import { assertDutySegregation, dutyConflict, dutyMessage } from "@/server/authz/duty-segregation";
 import type { Permission } from "@/server/authz/permissions";
 import { itemIssues, type ItemIssue } from "@/server/domain/assessment/item-rules";
 import { nextSelfAssessmentStatus, selfAssessmentEditable, type SelfAssessmentAction } from "@/server/domain/assessment/self-assessment-state";
 import { classify } from "@/server/domain/scoring/classification";
-import { calculateScore, type ItemScore, type ItemValue } from "@/server/domain/scoring/score-calculator";
+import { calculateScore } from "@/server/domain/scoring/score-calculator";
 import { emit } from "@/server/events";
 import { saveEvidence } from "@/server/media/evidence-storage";
 import { readSetting } from "@/server/settings/get-setting";
+import { projectedScore, scoringRows, toItemScore } from "./assessment-core";
 import { listUnitAreas } from "./areas";
 import { hasOfficialPrevious } from "./previous-period";
 
@@ -258,63 +260,6 @@ export async function selfAssessmentQueue(conn: DbOrTx, actor: ActorLike, input:
     .orderBy(asc(assessments.submittedAt), asc(units.code), asc(areas.code));
 }
 
-async function photosOf(conn: DbOrTx, itemIds: string[]) {
-  if (itemIds.length === 0) return [];
-  return conn
-    .select({ itemId: assessmentItemMedia.assessmentItemId, mediaId: assessmentItemMedia.mediaId })
-    .from(assessmentItemMedia)
-    .where(inArray(assessmentItemMedia.assessmentItemId, itemIds))
-    .orderBy(asc(assessmentItemMedia.createdAt));
-}
-
-async function itemRows(conn: DbOrTx, assessmentId: string) {
-  return conn
-    .select({
-      id: assessmentItems.id,
-      criterionId: criteria.id,
-      code: criteria.code,
-      group: criteria.group,
-      content: criteria.content,
-      evidenceNote: criteria.evidenceNote,
-      weight: criteria.weight,
-      maxScore: criteria.maxScore,
-      severity: criteria.defaultSeverity,
-      comparesPrevious: criteria.comparesPrevious,
-      samplePassId: criteria.samplePassMediaId,
-      sampleFailId: criteria.sampleFailMediaId,
-      score: assessmentItems.score,
-      isNotApplicable: assessmentItems.isNotApplicable,
-      naAuto: assessmentItems.naAuto,
-      note: assessmentItems.note,
-      rootCause: assessmentItems.rootCause,
-      proposedAction: assessmentItems.proposedAction,
-    })
-    .from(assessmentItems)
-    .innerJoin(criteria, eq(criteria.id, assessmentItems.criterionId))
-    .where(eq(assessmentItems.assessmentId, assessmentId))
-    .orderBy(asc(criteria.group), asc(criteria.sortOrder), asc(criteria.code));
-}
-
-/** Dòng chấm + số ảnh, dùng cho tính điểm và chặn nộp. */
-async function scoringRows(conn: DbOrTx, assessmentId: string) {
-  const rows = await itemRows(conn, assessmentId);
-  const photos = await photosOf(
-    conn,
-    rows.map((r) => r.id),
-  );
-  return rows.map((r) => ({ ...r, photoIds: photos.filter((p) => p.itemId === r.id).map((p) => p.mediaId) }));
-}
-
-function toItemScore(r: { score: number | null; isNotApplicable: boolean; weight: number; maxScore: number; group: FiveS }): ItemScore {
-  return {
-    score: (r.score as ItemValue | null) ?? null,
-    isNotApplicable: r.isNotApplicable,
-    weight: r.weight,
-    maxScore: r.maxScore,
-    group: r.group,
-  };
-}
-
 async function issuesFor(conn: DbOrTx, rows: Awaited<ReturnType<typeof scoringRows>>): Promise<ItemIssue[]> {
   const evidenceMax = await readSetting("evidence_required_max_score", conn);
   return itemIssues(
@@ -375,6 +320,9 @@ export async function loadSelfAssessment(conn: DbOrTx, actor: ActorLike, id: str
   const open = head.cycleStatus === "open";
   const withinDeadline = !a.returnDeadline || a.returnDeadline >= today;
   const editable = open && selfAssessmentEditable(a.status) && withinDeadline;
+  const reviewer = open && a.status === "pending_review" && can(actor, "self_assessment.review", unit);
+  const conflict = reviewer ? await dutyConflict(conn, actor.id, a.areaId, a.cycleId, "review") : null;
+  const ownWork = [a.assessorId, a.submittedBy, a.unitHeadConfirmedBy].includes(actor.id);
   return {
     assessment: a,
     area: { code: head.areaCode, name: head.areaName, typeName: head.areaTypeName },
@@ -394,9 +342,11 @@ export async function loadSelfAssessment(conn: DbOrTx, actor: ActorLike, id: str
       edit: editable && can(actor, "self_assessment.edit", unit),
       confirm: editable && can(actor, "self_assessment.confirm", unit) && !a.unitHeadConfirmedAt,
       submit: editable && a.status === "draft" && can(actor, "self_assessment.submit", unit),
-      review: open && a.status === "pending_review" && can(actor, "self_assessment.review", unit),
+      review: reviewer && !conflict && !ownWork,
       extend: open && a.status === "returned" && can(actor, "self_assessment.review", unit),
     },
+    /** Lý do Ban Điều phối không duyệt được phiếu này (tách quyền BR-23). */
+    reviewBlocked: reviewer && (conflict || ownWork) ? (conflict ? dutyMessage(conflict, "review") : "Bạn đã tham gia chấm, xác nhận hoặc nộp phiếu này nên không tự duyệt được.") : null,
   };
 }
 
@@ -475,11 +425,6 @@ export async function saveAssessmentItem(tx: DbOrTx, actor: ActorLike, itemId: s
     await emit(tx, "AssessmentItemScored", { assessmentId: a.id, itemId, actorId: actor.id });
   }
   return projectedScore(tx, a.id);
-}
-
-async function projectedScore(conn: DbOrTx, assessmentId: string): Promise<number | null> {
-  const rows = await itemRows(conn, assessmentId);
-  return calculateScore(rows.map(toItemScore));
 }
 
 /** Thêm ảnh minh chứng cho dòng chấm (ảnh đã nén phía client, server xử lý lại qua EvidenceStorage). */
@@ -620,6 +565,7 @@ export async function reviewSelfAssessment(tx: DbOrTx, actor: ActorLike, id: str
   assertCycleOpen(a);
   if ([a.assessorId, a.submittedBy, a.unitHeadConfirmedBy].includes(actor.id))
     throw new ForbiddenError("Người đã chấm, xác nhận hoặc nộp phiếu không được tự duyệt (tách quyền).");
+  await assertDutySegregation(tx, actor, a.areaId, a.cycleId, "review");
   const next = transition(a, v.decision);
   if (v.decision === "return" && v.deadline < today) throw new ValidationError("Hạn sửa phải từ hôm nay trở đi.");
   await tx

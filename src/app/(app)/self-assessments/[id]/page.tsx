@@ -94,6 +94,11 @@ export default async function SelfAssessmentPage({ params }: { params: Promise<{
         </div>
       )}
 
+      {d.reviewBlocked && (
+        <div className="msg msg-warn" role="status">
+          {d.reviewBlocked}
+        </div>
+      )}
       {d.can.review && (
         <div className="card" style={{ marginBottom: 12 }}>
           <h3 style={{ marginBottom: 8 }}>Duyệt phiếu</h3>

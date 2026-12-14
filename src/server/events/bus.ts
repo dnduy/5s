@@ -15,6 +15,10 @@ export interface DomainEvents {
   SelfAssessmentReturned: { assessmentId: string; actorId: string };
   /** P06 dùng để sinh việc khắc phục (BR-18). */
   SelfAssessmentApproved: { assessmentId: string; actorId: string };
+  InspectionAssigned: { assessmentId: string; actorId: string };
+  /** P06 dùng để sinh việc khắc phục từ kết quả kiểm tra (BR-18). */
+  InspectionPublished: { assessmentId: string; actorId: string };
+  InspectionFeedbackSubmitted: { assessmentId: string; actorId: string };
 }
 export type EventName = keyof DomainEvents;
 type Handler<E extends EventName> = (tx: DbOrTx, payload: DomainEvents[E]) => Promise<void>;

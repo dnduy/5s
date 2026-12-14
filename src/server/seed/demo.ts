@@ -5,6 +5,7 @@ import { grantRoleByCode } from "@/server/services/roles";
 import { createUserWithPassword } from "@/server/services/user-accounts";
 import { seedDemoCriteria } from "./demo-criteria";
 import { seedDemoAssessments } from "./demo-assessments";
+import { seedDemoInspections } from "./demo-inspections";
 import { seedDemoCycle } from "./demo-cycle";
 
 export const DEMO_PASSWORD = "password";
@@ -57,6 +58,12 @@ export async function seedDemo(conn: DbOrTx): Promise<void> {
   await seedDemoAssessments(conn, {
     coordinator: ids.get("coordinator"),
     unit_head: ids.get("unit_head"),
+    unit_focal: ids.get("unit_focal"),
+  });
+  // P05: đợt kiểm tra định kỳ Khoa Nhiệt, Văn phòng đã công bố và có ý kiến phản hồi.
+  await seedDemoInspections(conn, {
+    coordinator: ids.get("coordinator"),
+    auditor: ids.get("auditor"),
     unit_focal: ids.get("unit_focal"),
   });
 }

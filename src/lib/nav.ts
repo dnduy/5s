@@ -34,6 +34,13 @@ export const NAV: NavGroup[] = [
         ],
         mobile: "Chấm điểm",
       },
+      {
+        href: "/inspections",
+        label: "Kiểm tra",
+        icon: "search",
+        perm: ["inspections.schedule", "inspections.score", "inspections.feedback", "dashboard.school", "dashboard.unit"],
+        mobile: "Kiểm tra",
+      },
       { href: "/cycles", label: "Chu kỳ 5S", icon: "clipboard-list", perm: ["cycles.manage", "dashboard.school"] },
       {
         href: "/plans",

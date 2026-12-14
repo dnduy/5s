@@ -21,8 +21,29 @@ import { createdAt, id, updatedAt } from "./_common";
 import { user } from "./auth";
 import { criteria, criteriaSets } from "./criteria";
 import { cycles } from "./cycles";
-import { areas } from "./org";
+import { areas, units } from "./org";
 import { media } from "./system";
+
+/** Đợt kiểm tra (định kỳ, đột xuất, chéo) do Ban Điều phối lập (docs/03, P05). */
+export const inspectionRounds = pgTable(
+  "inspection_rounds",
+  {
+    id: id(),
+    cycleId: uuid("cycle_id")
+      .notNull()
+      .references(() => cycles.id),
+    type: inspectionTypeEnum("type").notNull(),
+    name: varchar("name", { length: 200 }).notNull(),
+    plannedOn: date("planned_on").notNull(),
+    createdBy: uuid("created_by")
+      .notNull()
+      .references(() => user.id),
+    isDemo: boolean("is_demo").notNull().default(false),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (t) => [index("inspection_rounds_cycle_idx").on(t.cycleId)],
+);
 
 /**
  * Phiếu tự đánh giá hoặc phiếu kiểm tra (docs/03 mục 4). `status` là chuỗi theo loại phiếu
@@ -34,8 +55,7 @@ export const assessments = pgTable(
     id: id(),
     kind: assessmentKindEnum("kind").notNull(),
     inspectionType: inspectionTypeEnum("inspection_type"),
-    /** FK tới inspection_rounds thêm ở P05. */
-    inspectionRoundId: uuid("inspection_round_id"),
+    inspectionRoundId: uuid("inspection_round_id").references(() => inspectionRounds.id),
     cycleId: uuid("cycle_id")
       .notNull()
       .references(() => cycles.id),
@@ -60,6 +80,9 @@ export const assessments = pgTable(
     returnDeadline: date("return_deadline"),
     unitHeadConfirmedBy: uuid("unit_head_confirmed_by").references(() => user.id),
     unitHeadConfirmedAt: timestamp("unit_head_confirmed_at", { withTimezone: true }),
+    /** Phiếu kiểm tra: thời điểm và người công bố; hạn phản hồi tính từ đây (BR-15). */
+    publishedAt: timestamp("published_at", { withTimezone: true }),
+    publishedBy: uuid("published_by").references(() => user.id),
     strengths: text("strengths"),
     improvements: text("improvements"),
     isOfficial: boolean("is_official").notNull().default(false),
@@ -77,6 +100,10 @@ export const assessments = pgTable(
     check("assessments_score_ck", sql`${t.score} is null or ${t.score} between 0 and 100`),
     uniqueIndex("assessments_self_uq").on(t.cycleId, t.areaId).where(sql`${t.kind} = 'self'`),
     index("assessments_cycle_idx").on(t.cycleId, t.kind, t.status),
+    index("assessments_round_idx").on(t.inspectionRoundId),
+    check("assessments_round_ck", sql`${t.kind} = 'inspection' or ${t.inspectionRoundId} is null`),
+    // Mỗi đợt kiểm tra chỉ có một phiếu cho một khu vực.
+    uniqueIndex("assessments_round_area_uq").on(t.inspectionRoundId, t.areaId).where(sql`${t.kind} = 'inspection'`),
   ],
 );
 
@@ -123,4 +150,47 @@ export const assessmentItemMedia = pgTable(
     createdAt: createdAt(),
   },
   (t) => [primaryKey({ columns: [t.assessmentItemId, t.mediaId] })],
+);
+
+/** Cặp kiểm tra chéo: đơn vị chấm - đơn vị được chấm (BR-16). */
+export const crossCheckPairs = pgTable(
+  "cross_check_pairs",
+  {
+    id: id(),
+    inspectionRoundId: uuid("inspection_round_id")
+      .notNull()
+      .references(() => inspectionRounds.id, { onDelete: "cascade" }),
+    inspectorUnitId: uuid("inspector_unit_id")
+      .notNull()
+      .references(() => units.id),
+    inspectedUnitId: uuid("inspected_unit_id")
+      .notNull()
+      .references(() => units.id),
+    inspectorUserId: uuid("inspector_user_id")
+      .notNull()
+      .references(() => user.id),
+    reason: text("reason"),
+    createdAt: createdAt(),
+  },
+  (t) => [
+    check("cross_check_pairs_self_ck", sql`${t.inspectorUnitId} <> ${t.inspectedUnitId}`),
+    unique("cross_check_pairs_inspected_uq").on(t.inspectionRoundId, t.inspectedUnitId),
+  ],
+);
+
+/** Ý kiến phản hồi của đơn vị về kết quả kiểm tra; không làm đổi điểm (BR-15). */
+export const assessmentFeedback = pgTable(
+  "assessment_feedback",
+  {
+    id: id(),
+    assessmentId: uuid("assessment_id")
+      .notNull()
+      .references(() => assessments.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => user.id),
+    content: text("content").notNull(),
+    submittedAt: timestamp("submitted_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [index("assessment_feedback_assessment_idx").on(t.assessmentId)],
 );

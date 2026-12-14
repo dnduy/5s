@@ -34,6 +34,8 @@ export interface FormItem {
   rootCause: string | null;
   proposedAction: string | null;
   photoIds: string[];
+  /** Phiếu kiểm tra đã công bố: điểm tự đánh giá cùng kỳ và cờ chênh lệch lớn (BR-14). */
+  compare?: { selfScore: number | null; selfNa: boolean; largeGap: boolean };
 }
 
 type Patch = { score?: ItemValue | null; na?: boolean; note?: string | null; rootCause?: string | null; proposedAction?: string | null };
@@ -78,6 +80,8 @@ export function AssessmentForm(props: {
   /** Ảnh có alt tự sinh: "Ảnh minh chứng S11 - {photoAltPrefix}" (docs/06 mục 6). */
   photoAltPrefix: string;
   autoNaNote?: string;
+  /** "inspection": ô Nhận xét bắt buộc khi điểm ≤ ngưỡng minh chứng (P05). */
+  mode?: "self" | "inspection";
 }) {
   const { editable, actions, storageKey } = props;
   const router = useRouter();
@@ -201,9 +205,11 @@ export function AssessmentForm(props: {
   );
   const projected = calculateScore(scoreItems); // BR-06: cùng hàm với server
   const done = items.filter((i) => i.isNotApplicable || i.score !== null).length;
+  const inspection = props.mode === "inspection";
   const issues = itemIssues(
     items.map((i) => ({ ...i, photoCount: i.photoIds.length })),
     props.evidenceMax,
+    inspection ? { commentMaxScore: props.evidenceMax } : {},
   );
   const cls = projected === null ? null : classify(projected, props.thresholds);
   const groups = FIVE_S.filter((g) => items.some((i) => i.group === g));
@@ -445,9 +451,30 @@ export function AssessmentForm(props: {
                 </div>
               )}
 
-              {editable ? (
+              {it.compare && (
+                <p className="small" style={{ marginTop: 6 }}>
+                  Tự đánh giá: {it.compare.selfNa ? "Không áp dụng" : (it.compare.selfScore ?? "chưa có")}
+                  {it.compare.largeGap && (
+                    <span className="pill pill-kem" style={{ marginLeft: 6 }}>
+                      Chênh lệch lớn
+                    </span>
+                  )}
+                </p>
+              )}
+
+              {editable && inspection && it.score !== null && it.score <= props.evidenceMax ? (
+                <label className="field sa-required" style={{ marginTop: 6 }}>
+                  <span className="lbl">Nhận xét (bắt buộc với điểm {it.score})</span>
+                  <textarea
+                    className="textarea"
+                    rows={2}
+                    value={it.note ?? ""}
+                    onChange={(e) => queue(it.id, { note: e.target.value })}
+                  />
+                </label>
+              ) : editable ? (
                 <details className="small" open={!!it.note}>
-                  <summary>Ghi chú</summary>
+                  <summary>{inspection ? "Nhận xét" : "Ghi chú"}</summary>
                   <textarea
                     className="textarea"
                     rows={2}
@@ -456,7 +483,11 @@ export function AssessmentForm(props: {
                   />
                 </details>
               ) : (
-                it.note && <p className="small">Ghi chú: {it.note}</p>
+                it.note && (
+                  <p className="small">
+                    {inspection ? "Nhận xét" : "Ghi chú"}: {it.note}
+                  </p>
+                )
               )}
             </div>
           );

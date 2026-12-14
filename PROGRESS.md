@@ -11,7 +11,7 @@
 | P02 | Bộ tiêu chí, import | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P03 | Chu kỳ, kế hoạch | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P04 | Engine điểm, tự đánh giá | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
-| P05 | Kiểm tra, kiểm tra chéo | ☐ | | |
+| P05 | Kiểm tra, kiểm tra chéo | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P06 | Khắc phục, phúc tra, cảnh báo lõi | ☐ | | |
 | P07 | Thẻ đỏ | ☐ | | |
 | P08 | Dashboard, đóng kỳ, báo cáo | ☐ | | |
@@ -25,6 +25,31 @@ Trạng thái dùng: ☐ Chưa làm / ◐ Đang làm / ☑ Hoàn thành / ⚠ Ho
 ---
 
 ## Nhật ký giai đoạn (thêm mới lên trên)
+
+### P05 - Kiểm tra định kỳ, đột xuất, kiểm tra chéo - 2026-12-14
+**Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)
+**Đã làm:**
+- Bảng `inspection_rounds` (đợt kiểm tra), `cross_check_pairs` (cặp chéo), `assessment_feedback` (ý kiến đơn vị); `assessments` thêm `inspection_round_id`, `published_at`, `published_by`, mỗi khu vực một phiếu trong một đợt.
+- Phiếu kiểm tra tách riêng phiếu tự đánh giá (BR-13), trạng thái Chưa chấm → Đang chấm → Đã công bố → Có ý kiến phản hồi; trigger DB khóa dòng chấm và ảnh sau khi công bố.
+- Điều kiện người chấm: kiểm tra viên đã có chứng nhận (BR-24) hoặc Ban Điều phối; không phải quản trị; không phụ trách khu vực; kiểm tra chéo không cùng đơn vị và không phụ trách đơn vị (BR-16); tách quyền chấm/duyệt/đóng (BR-23) dùng chung `duty-segregation.ts`, áp cả chiều ngược lại khi duyệt tự đánh giá.
+- Ghép cặp chéo thuần `pairing.ts`: ưu tiên cùng nhóm so sánh, cân tải người chấm, tránh lặp cặp kỳ trước khi còn lựa chọn, trả lý do loại trừ; Ban Điều phối đổi người chấm trước khi tạo đợt.
+- Công bố: chặn khi thiếu điểm, ảnh, nhận xét (điểm ≤ ngưỡng minh chứng) hoặc nguyên nhân/đề xuất (điểm 1); tính điểm và xếp loại; gắn cờ chênh lệch từng tiêu chí so với phiếu tự đánh giá đã nộp (BR-14).
+- Ý kiến phản hồi trong `feedback_window_days` của chu kỳ, không đổi điểm (BR-15). Màn chênh lệch tổng điểm theo `large_gap_total`.
+- Thông báo: giao chấm, công bố, đơn vị gửi ý kiến. Mục menu "Kiểm tra" cho Ban Điều phối, kiểm tra viên, đơn vị, lãnh đạo.
+- Quyền xem ảnh: người được giao chấm xem ảnh khu vực đó; ảnh phiếu kiểm tra chưa công bố không hiện cho đơn vị.
+- Dữ liệu mẫu: đợt định kỳ Khoa Nhiệt do kiểm tra viên mẫu chấm, Văn phòng đã công bố (65,15 so với tự đánh giá 78,79, 4 tiêu chí lệch lớn) và có ý kiến của Đầu mối; hai khu vực còn lại chưa chấm.
+- Hướng dẫn `docs/user-guide/kiem-tra.md`.
+**File chính:** `src/server/services/inspections.ts`, `src/server/services/assessment-core.ts`, `src/server/domain/cross-check/pairing.ts`, `src/server/authz/duty-segregation.ts`, `src/server/actions/inspections.ts`, `src/app/(app)/inspections/**`, `src/server/seed/demo-inspections.ts`.
+**Migration mới:** `0008_inspections.sql`, `0009_inspection_lock_guard.sql` (custom, trigger).
+**Test:** 104 pass / 0 fail. Mới: 7 test ghép cặp (9 đơn vị, ưu tiên cùng nhóm, loại người phụ trách, tránh cặp kỳ trước, không ghép được, người lập đợt, cân tải), 12 test tích hợp (BR-13 tách phiếu và máy trạng thái, chặn công bố và khóa DB, chỉ người được giao, ảnh trước/sau công bố, BR-24, quản trị, người phụ trách, BR-23 hai chiều kèm đúng câu thông báo, BR-16, BR-14, BR-15 đúng hạn/quá hạn/đơn vị khác). `db:reset`, `lint`, `typecheck`, `build`: qua. Chạy thử `next start`: Ban Điều phối mở đủ 6 trang; kiểm tra viên mở phiếu được giao, bị 403 ở lập đợt; Đầu mối xem phiếu đã công bố, bị 403 với phiếu chưa công bố và màn chênh lệch; lãnh đạo xem được.
+**Quyết định kỹ thuật:**
+- Trạng thái phiếu kiểm tra vẫn là varchar + CHECK như P04, không thêm pgEnum.
+- Ngưỡng bắt buộc nhận xét dùng lại `evidence_required_max_score` (cùng ngưỡng bắt buộc ảnh), không thêm tham số mới.
+- Người đang phụ trách khu vực bị loại với mọi loại kiểm tra, không chỉ kiểm tra chéo.
+- Người đã được giao chấm một khu vực coi như đã "chấm" khi xét tách quyền, kể cả khi chưa nhập điểm.
+- `registerCloseDutyChecker` để P06 cắm điều kiện "đã đóng việc khắc phục".
+**Còn tồn:** Việc khắc phục từ kết quả kiểm tra sinh ở P06 qua sự kiện `InspectionPublished`. Cờ `is_official` đặt khi đóng kỳ (P08).
+**Cần chủ dự án quyết:** Không.
 
 ### P04 - Engine tính điểm, tự đánh giá trên điện thoại, luồng duyệt - 2026-12-14
 **Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)
@@ -47,7 +72,7 @@ Trạng thái dùng: ☐ Chưa làm / ◐ Đang làm / ☑ Hoàn thành / ⚠ Ho
 - Khóa phiếu đã nộp bằng trigger DB ngoài kiểm tra ở service, để không lách được qua đường khác.
 - Mọi chỉnh sửa sau khi Trưởng đơn vị xác nhận đều xóa xác nhận; phiếu bị trả lại sửa xong trở về Đang chấm.
 - Ảnh minh chứng tự đánh giá lưu loại `before`, tối đa 6 ảnh mỗi dòng.
-**Còn tồn:** Kiểm tra viên chưa xem được ảnh khu vực được phân công (P05). Việc khắc phục từ điểm 1 sinh ở P06 qua sự kiện `SelfAssessmentApproved`.
+**Còn tồn:** Kiểm tra viên chưa xem được ảnh khu vực được phân công (đã xử lý ở P05). Việc khắc phục từ điểm 1 sinh ở P06 qua sự kiện `SelfAssessmentApproved`.
 **Cần chủ dự án quyết:** Không.
 
 ### P03 - Chu kỳ, kế hoạch đơn vị, nhật ký 5 phút - 2026-12-14

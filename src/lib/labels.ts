@@ -236,6 +236,12 @@ export const inspectionStatusLabels: Record<InspectionStatus, string> = {
   published: "Đã công bố",
   has_feedback: "Có ý kiến phản hồi",
 };
+export const inspectionStatusPill: Record<InspectionStatus, string> = {
+  not_started: "pill-gray",
+  in_progress: "pill-doing",
+  published: "pill-done",
+  has_feedback: "pill-violet",
+};
 
 export const INSPECTION_TYPES = ["periodic", "surprise", "cross"] as const;
 export type InspectionType = (typeof INSPECTION_TYPES)[number];

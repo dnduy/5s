@@ -89,6 +89,8 @@ async function assessmentInfo(tx: Parameters<Parameters<typeof on>[1]>[0], asses
       score: assessments.score,
       reason: assessments.returnReason,
       deadline: assessments.returnDeadline,
+      assessorId: assessments.assessorId,
+      classification: assessments.classification,
     })
     .from(assessments)
     .innerJoin(areas, eq(areas.id, assessments.areaId))
@@ -149,4 +151,46 @@ on("SelfAssessmentApproved", async (tx, { assessmentId }) => {
     people.map((p) => p.id),
     { type: "self_approved", title: `Phiếu tự đánh giá ${a.areaName} đã được duyệt`, link: `/self-assessments/${assessmentId}` },
   );
+});
+
+// Giao chấm kiểm tra: báo người được giao.
+on("InspectionAssigned", async (tx, { assessmentId }) => {
+  const a = await assessmentInfo(tx, assessmentId);
+  if (!a?.assessorId) return;
+  await notifyInApp(tx, [a.assessorId], {
+    type: "inspection_assigned",
+    title: `Bạn được giao chấm kiểm tra ${a.areaName}`,
+    body: `Đơn vị: ${a.unitName}.`,
+    link: `/inspections/${assessmentId}`,
+  });
+});
+
+// Công bố kết quả kiểm tra: báo Trưởng đơn vị và Đầu mối 5S (Quy trình 3).
+on("InspectionPublished", async (tx, { assessmentId }) => {
+  const a = await assessmentInfo(tx, assessmentId);
+  if (!a) return;
+  const people = await unitUsersWithRoles(tx, [a.unitId], ["unit_focal", "unit_head"]);
+  await notifyInApp(
+    tx,
+    people.map((p) => p.id),
+    {
+      type: "inspection_published",
+      title: `Đã có kết quả kiểm tra ${a.areaName}`,
+      body: a.score !== null ? `Điểm kiểm tra: ${a.score.toLocaleString("vi-VN")}. Đơn vị có thể gửi ý kiến trong hạn.` : null,
+      link: `/inspections/${assessmentId}`,
+    },
+  );
+});
+
+// Đơn vị gửi ý kiến: báo người chấm và Ban Điều phối.
+on("InspectionFeedbackSubmitted", async (tx, { assessmentId }) => {
+  const a = await assessmentInfo(tx, assessmentId);
+  if (!a) return;
+  const coords = await usersWithRoles(tx, ["coordinator"]);
+  const ids = [...new Set([...(a.assessorId ? [a.assessorId] : []), ...coords])];
+  await notifyInApp(tx, ids, {
+    type: "inspection_feedback",
+    title: `${a.unitName} gửi ý kiến về kết quả kiểm tra ${a.areaName}`,
+    link: `/inspections/${assessmentId}`,
+  });
 });
