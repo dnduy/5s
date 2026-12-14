@@ -17,6 +17,7 @@ import {
   units,
 } from "@/server/db/schema";
 import { auditLog } from "@/server/audit/audit-logger";
+import { selfAssessmentSummaryByUnit } from "./self-assessments";
 import type { Actor } from "@/server/authz/actor";
 import { assertCan, hasPerm } from "@/server/authz/authorize";
 import { emit } from "@/server/events";
@@ -401,12 +402,29 @@ export async function cycleProgress(conn: DbOrTx, actor: ActorLike, cycleId: str
     .leftJoin(unitPlans, and(eq(unitPlans.cycleId, cycleUnits.cycleId), eq(unitPlans.unitId, cycleUnits.unitId)))
     .where(eq(cycleUnits.cycleId, cycleId))
     .orderBy(asc(units.code));
+  const saByUnit = new Map((await selfAssessmentSummaryByUnit(conn, cycleId)).map((s) => [s.unitId, s]));
+  const areaCounts = new Map(
+    (
+      await conn
+        .select({ unitId: areas.unitId, n: sql<number>`count(*)::int` })
+        .from(areas)
+        .where(eq(areas.isActive, true))
+        .groupBy(areas.unitId)
+    ).map((r) => [r.unitId, r.n]),
+  );
   const submitted = rows.filter((r) => r.planStatus === "submitted" || r.planStatus === "approved").length;
   const approved = rows.filter((r) => r.planStatus === "approved").length;
   return {
     cycle,
     rows: rows.map((r) => ({
       ...r,
+      selfAssessment: {
+        areas: areaCounts.get(r.unitId) ?? 0,
+        started: saByUnit.get(r.unitId)?.started ?? 0,
+        submitted: saByUnit.get(r.unitId)?.submitted ?? 0,
+        approved: saByUnit.get(r.unitId)?.approved ?? 0,
+        returned: saByUnit.get(r.unitId)?.returned ?? 0,
+      },
       dueSoon: !!r.selfAssessmentDueOn && r.selfAssessmentDueOn >= today && r.selfAssessmentDueOn <= addDaysISO(today, 7),
       overdue: !!r.selfAssessmentDueOn && r.selfAssessmentDueOn < today,
     })),

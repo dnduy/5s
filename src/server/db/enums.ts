@@ -43,3 +43,7 @@ export const semesterPhaseEnum = pgEnum("semester_phase", ["early", "mid", "late
 export const planStatusEnum = pgEnum("plan_status", ["draft", "submitted", "approved", "returned"]);
 export const scheduleKindEnum = pgEnum("schedule_kind", ["self_clean", "self_check", "five_minute_check"]);
 export const dailySessionEnum = pgEnum("daily_session", ["start", "end"]);
+
+// P04
+export const assessmentKindEnum = pgEnum("assessment_kind", ["self", "inspection"]);
+export const inspectionTypeEnum = pgEnum("inspection_type", ["periodic", "surprise", "cross"]);

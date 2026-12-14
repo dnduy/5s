@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { fmtVN } from "@/lib/dates";
-import { cycleUnits, cycles, unitPlans, units } from "@/server/db/schema";
+import { areas, assessments, cycleUnits, cycles, unitPlans, units } from "@/server/db/schema";
 import { notifyInApp, unitUsersWithRoles, usersWithRoles } from "@/server/notify/notify";
 import { on } from "./bus";
 
@@ -78,4 +78,75 @@ on("UnitPlanDecided", async (tx, { planId, decision }) => {
       link: `/plans/${planId}`,
     });
   }
+});
+
+async function assessmentInfo(tx: Parameters<Parameters<typeof on>[1]>[0], assessmentId: string) {
+  const [a] = await tx
+    .select({
+      unitId: areas.unitId,
+      areaName: areas.name,
+      unitName: units.name,
+      score: assessments.score,
+      reason: assessments.returnReason,
+      deadline: assessments.returnDeadline,
+    })
+    .from(assessments)
+    .innerJoin(areas, eq(areas.id, assessments.areaId))
+    .innerJoin(units, eq(units.id, areas.unitId))
+    .where(eq(assessments.id, assessmentId));
+  return a;
+}
+
+// Tự đánh giá đã xác nhận: báo Đầu mối 5S để nộp.
+on("SelfAssessmentConfirmed", async (tx, { assessmentId }) => {
+  const a = await assessmentInfo(tx, assessmentId);
+  if (!a) return;
+  const focals = await unitUsersWithRoles(tx, [a.unitId], ["unit_focal"]);
+  await notifyInApp(
+    tx,
+    focals.map((f) => f.id),
+    { type: "self_confirmed", title: `Trưởng đơn vị đã xác nhận phiếu ${a.areaName}`, body: "Có thể nộp phiếu cho Ban Điều phối.", link: `/self-assessments/${assessmentId}` },
+  );
+});
+
+// Nộp tự đánh giá: báo Ban Điều phối duyệt.
+on("SelfAssessmentSubmitted", async (tx, { assessmentId }) => {
+  const a = await assessmentInfo(tx, assessmentId);
+  if (!a) return;
+  const coords = await usersWithRoles(tx, ["coordinator"]);
+  await notifyInApp(tx, coords, {
+    type: "self_submitted",
+    title: `${a.unitName} nộp tự đánh giá ${a.areaName}`,
+    body: a.score !== null ? `Điểm tự đánh giá: ${a.score.toLocaleString("vi-VN")}.` : null,
+    link: `/self-assessments/${assessmentId}`,
+  });
+});
+
+// Trả lại: báo Đầu mối và Trưởng đơn vị, kèm lý do và hạn sửa.
+on("SelfAssessmentReturned", async (tx, { assessmentId }) => {
+  const a = await assessmentInfo(tx, assessmentId);
+  if (!a) return;
+  const people = await unitUsersWithRoles(tx, [a.unitId], ["unit_focal", "unit_head"]);
+  await notifyInApp(
+    tx,
+    people.map((p) => p.id),
+    {
+      type: "self_returned",
+      title: `Phiếu tự đánh giá ${a.areaName} bị trả lại`,
+      body: `Lý do: ${a.reason ?? ""}${a.deadline ? `. Hạn sửa: ${fmtVN(a.deadline)}.` : ""}`,
+      link: `/self-assessments/${assessmentId}`,
+    },
+  );
+});
+
+// Duyệt: báo Đầu mối và Trưởng đơn vị.
+on("SelfAssessmentApproved", async (tx, { assessmentId }) => {
+  const a = await assessmentInfo(tx, assessmentId);
+  if (!a) return;
+  const people = await unitUsersWithRoles(tx, [a.unitId], ["unit_focal", "unit_head"]);
+  await notifyInApp(
+    tx,
+    people.map((p) => p.id),
+    { type: "self_approved", title: `Phiếu tự đánh giá ${a.areaName} đã được duyệt`, link: `/self-assessments/${assessmentId}` },
+  );
 });

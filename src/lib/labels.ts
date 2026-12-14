@@ -200,3 +200,49 @@ export const scheduleKindLabels: Record<ScheduleKind, string> = {
 export const DAILY_SESSIONS = ["start", "end"] as const;
 export type DailySession = (typeof DAILY_SESSIONS)[number];
 export const dailySessionLabels: Record<DailySession, string> = { start: "Đầu buổi", end: "Cuối buổi" };
+
+// P04 - Phiếu đánh giá
+export const ASSESSMENT_KINDS = ["self", "inspection"] as const;
+export type AssessmentKind = (typeof ASSESSMENT_KINDS)[number];
+export const assessmentKindLabels: Record<AssessmentKind, string> = {
+  self: "Tự đánh giá",
+  inspection: "Kiểm tra",
+};
+
+/** BR-10. `submitted` chỉ là bước trung gian, nộp xong chuyển ngay sang `pending_review`. */
+export const SELF_ASSESSMENT_STATUSES = ["draft", "submitted", "pending_review", "approved", "returned"] as const;
+export type SelfAssessmentStatus = (typeof SELF_ASSESSMENT_STATUSES)[number];
+export const selfAssessmentStatusLabels: Record<SelfAssessmentStatus, string> = {
+  draft: "Đang chấm",
+  submitted: "Đã nộp",
+  pending_review: "Chờ Ban Điều phối duyệt",
+  approved: "Đã duyệt",
+  returned: "Bị trả lại",
+};
+export const selfAssessmentStatusPill: Record<SelfAssessmentStatus, string> = {
+  draft: "pill-gray",
+  submitted: "pill-soon",
+  pending_review: "pill-soon",
+  approved: "pill-done",
+  returned: "pill-over",
+};
+
+/** BR-13. Dùng từ P05. */
+export const INSPECTION_STATUSES = ["not_started", "in_progress", "published", "has_feedback"] as const;
+export type InspectionStatus = (typeof INSPECTION_STATUSES)[number];
+export const inspectionStatusLabels: Record<InspectionStatus, string> = {
+  not_started: "Chưa chấm",
+  in_progress: "Đang chấm",
+  published: "Đã công bố",
+  has_feedback: "Có ý kiến phản hồi",
+};
+
+export const INSPECTION_TYPES = ["periodic", "surprise", "cross"] as const;
+export type InspectionType = (typeof INSPECTION_TYPES)[number];
+export const inspectionTypeLabels: Record<InspectionType, string> = {
+  periodic: "Định kỳ",
+  surprise: "Đột xuất",
+  cross: "Chéo",
+};
+
+export const scoreLabels: Record<1 | 2 | 3 | 4, string> = { 1: "Chưa đạt", 2: "Đạt", 3: "Tốt", 4: "Xuất sắc" };

@@ -10,7 +10,7 @@
 | P01 | Người dùng, đơn vị, khu vực | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P02 | Bộ tiêu chí, import | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P03 | Chu kỳ, kế hoạch | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
-| P04 | Engine điểm, tự đánh giá | ☐ | | |
+| P04 | Engine điểm, tự đánh giá | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P05 | Kiểm tra, kiểm tra chéo | ☐ | | |
 | P06 | Khắc phục, phúc tra, cảnh báo lõi | ☐ | | |
 | P07 | Thẻ đỏ | ☐ | | |
@@ -25,6 +25,30 @@ Trạng thái dùng: ☐ Chưa làm / ◐ Đang làm / ☑ Hoàn thành / ⚠ Ho
 ---
 
 ## Nhật ký giai đoạn (thêm mới lên trên)
+
+### P04 - Engine tính điểm, tự đánh giá trên điện thoại, luồng duyệt - 2026-12-14
+**Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)
+**Đã làm:**
+- Engine tính điểm thuần `score-calculator.ts` (BR-01..BR-03, BR-06: bỏ N/A, trọng số, làm tròn 2 chữ số, mẫu số 0 trả null), điểm theo nhóm S1..S5, xếp loại theo ngưỡng tham số (BR-04).
+- Bảng `assessments` (dùng chung cho tự đánh giá và kiểm tra ở P05), `assessment_items`, `assessment_item_media`; CHECK không có điểm 0, N/A thì điểm rỗng; trigger khóa dòng chấm khi phiếu đã nộp/đang duyệt/đã duyệt.
+- Mở phiếu: dùng đúng bộ tiêu chí gán cho chu kỳ (BR-07), tiêu chí so sánh kỳ trước tự N/A và khóa khi chưa có kỳ chính thức trước (BR-05, D12, nay dựa trên `is_official`).
+- Màn hình chấm trên điện thoại theo demo: tab S1..S5, nút 46 px, điểm dự kiến và xếp loại ở đầu, tự lưu từng dòng (debounce 800 ms), giữ thay đổi trên máy khi mất mạng và gửi lại khi có mạng, chụp ảnh nén phía máy, ảnh có alt tự sinh.
+- Quy tắc minh chứng: điểm ≤ ngưỡng (mặc định 2) cần ảnh; điểm 1 cần nguyên nhân, đề xuất và ảnh (BR-11, BR-12); danh sách thiếu sót có nút nhảy tới dòng.
+- Luồng BR-10: Đầu mối chấm, Trưởng đơn vị xác nhận, Đầu mối nộp, Ban Điều phối duyệt hoặc trả lại có lý do và hạn sửa; gia hạn sửa; SoD: người chấm/nộp/xác nhận không tự duyệt (BR-23). Thông báo cho từng bước.
+- Hàng đợi duyệt của Ban Điều phối có lọc theo trạng thái, đơn vị, loại khu vực; bảng tự đánh giá theo đơn vị; cột tự đánh giá trên trang tiến độ chu kỳ; mục menu "Tự đánh giá" (di động: "Chấm điểm").
+- Siết quyền xem ảnh minh chứng theo phạm vi đơn vị (trước đây mọi người đăng nhập đều xem được).
+- Dữ liệu mẫu: Khoa Nhiệt có phiếu Văn phòng đã duyệt, Phòng thí nghiệm chờ duyệt, Xưởng đang chấm dở, ảnh mẫu tự sinh.
+- Hướng dẫn `docs/user-guide/tu-danh-gia.md`.
+**File chính:** `src/server/domain/scoring/*`, `src/server/domain/assessment/*`, `src/server/db/schema/assessments.ts`, `src/server/services/self-assessments.ts`, `src/server/actions/self-assessments.ts`, `src/components/assessment/*`, `src/app/(app)/self-assessments/**`, `src/server/authz/media-access.ts`, `src/server/seed/demo-assessments.ts`.
+**Migration mới:** `0006_assessments.sql`, `0007_assessment_lock_guard.sql` (custom, trigger).
+**Test:** 85 pass / 0 fail. Mới: 12 test engine (ví dụ tính tay 75; 79,17; 31,25; ranh giới xếp loại), 7 test quy tắc dòng chấm và máy trạng thái, 9 test tích hợp (BR-05 kỳ đầu và kỳ sau, BR-07 hồi quy khi sửa trọng số bộ gốc, BR-01 từ chối 0, BR-10 đủ vòng nộp/trả/quá hạn/gia hạn/nộp lại/duyệt, trigger DB, BR-23, phạm vi xem), 1 test quyền xem ảnh. `db:reset`, `lint`, `typecheck`, `build`: qua. Chạy thử `next start`: đầu mối, trưởng khoa, Ban Điều phối, lãnh đạo mở đúng danh sách và phiếu; kiểm tra viên bị 403.
+**Quyết định kỹ thuật:**
+- `assessments.status` là varchar + CHECK theo `kind` thay vì pgEnum, vì tự đánh giá và kiểm tra có bộ trạng thái khác nhau.
+- Khóa phiếu đã nộp bằng trigger DB ngoài kiểm tra ở service, để không lách được qua đường khác.
+- Mọi chỉnh sửa sau khi Trưởng đơn vị xác nhận đều xóa xác nhận; phiếu bị trả lại sửa xong trở về Đang chấm.
+- Ảnh minh chứng tự đánh giá lưu loại `before`, tối đa 6 ảnh mỗi dòng.
+**Còn tồn:** Kiểm tra viên chưa xem được ảnh khu vực được phân công (P05). Việc khắc phục từ điểm 1 sinh ở P06 qua sự kiện `SelfAssessmentApproved`.
+**Cần chủ dự án quyết:** Không.
 
 ### P03 - Chu kỳ, kế hoạch đơn vị, nhật ký 5 phút - 2026-12-14
 **Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)

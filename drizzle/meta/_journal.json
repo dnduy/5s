@@ -43,6 +43,20 @@
       "when": 1797217895197,
       "tag": "0005_cycles_planning",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797218769501,
+      "tag": "0006_assessments",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797218781398,
+      "tag": "0007_assessment_lock_guard",
+      "breakpoints": true
     }
   ]
 }

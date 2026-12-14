@@ -20,6 +20,20 @@ export const NAV: NavGroup[] = [
     label: "Điều hành",
     items: [
       { href: "/", label: "Trang chủ", icon: "layout-dashboard", mobile: "Trang chủ" },
+      {
+        href: "/self-assessments",
+        label: "Tự đánh giá",
+        icon: "list-checks",
+        perm: [
+          "self_assessment.edit",
+          "self_assessment.submit",
+          "self_assessment.confirm",
+          "self_assessment.review",
+          "dashboard.school",
+          "dashboard.unit",
+        ],
+        mobile: "Chấm điểm",
+      },
       { href: "/cycles", label: "Chu kỳ 5S", icon: "clipboard-list", perm: ["cycles.manage", "dashboard.school"] },
       {
         href: "/plans",

@@ -8,6 +8,13 @@ export interface DomainEvents {
   CycleOpened: { cycleId: string; actorId: string };
   UnitPlanSubmitted: { planId: string; actorId: string };
   UnitPlanDecided: { planId: string; actorId: string; decision: "approved" | "returned" };
+  /** Mỗi lần lưu một dòng chấm (P06 dùng cho cảnh báo an toàn BR-29.5). */
+  AssessmentItemScored: { assessmentId: string; itemId: string; actorId: string };
+  SelfAssessmentConfirmed: { assessmentId: string; actorId: string };
+  SelfAssessmentSubmitted: { assessmentId: string; actorId: string };
+  SelfAssessmentReturned: { assessmentId: string; actorId: string };
+  /** P06 dùng để sinh việc khắc phục (BR-18). */
+  SelfAssessmentApproved: { assessmentId: string; actorId: string };
 }
 export type EventName = keyof DomainEvents;
 type Handler<E extends EventName> = (tx: DbOrTx, payload: DomainEvents[E]) => Promise<void>;

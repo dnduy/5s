@@ -85,6 +85,7 @@ export default async function CycleProgressPage({
                 <th>Đơn vị</th>
                 <th>Kế hoạch</th>
                 <th className="num">Số buổi đã khai</th>
+                <th>Tự đánh giá</th>
                 <th>Hạn tự đánh giá</th>
                 <th>Kiểm tra dự kiến</th>
               </tr>
@@ -105,6 +106,13 @@ export default async function CycleProgressPage({
                     )}
                   </td>
                   <td className="num">{r.scheduleCount ?? 0}</td>
+                  <td className="small">
+                    {r.selfAssessment.approved}/{r.selfAssessment.areas} khu vực đã duyệt
+                    {r.selfAssessment.submitted - r.selfAssessment.approved > 0 &&
+                      `, ${r.selfAssessment.submitted - r.selfAssessment.approved} chờ duyệt`}
+                    {r.selfAssessment.returned > 0 && `, ${r.selfAssessment.returned} bị trả lại`}
+                    {r.selfAssessment.started === 0 && <span className="muted"> (chưa mở phiếu)</span>}
+                  </td>
                   <td>
                     {fmtVN(r.selfAssessmentDueOn) || "-"}
                     {r.overdue && <span className="pill pill-over" style={{ marginLeft: 6 }}>Đã qua hạn</span>}

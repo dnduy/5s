@@ -4,6 +4,7 @@ import { units, user } from "@/server/db/schema";
 import { grantRoleByCode } from "@/server/services/roles";
 import { createUserWithPassword } from "@/server/services/user-accounts";
 import { seedDemoCriteria } from "./demo-criteria";
+import { seedDemoAssessments } from "./demo-assessments";
 import { seedDemoCycle } from "./demo-cycle";
 
 export const DEMO_PASSWORD = "password";
@@ -51,5 +52,11 @@ export async function seedDemo(conn: DbOrTx): Promise<void> {
     coordinator: ids.get("coordinator"),
     unit_focal: ids.get("unit_focal"),
     member: ids.get("member"),
+  });
+  // P04: ba phiếu tự đánh giá Khoa Nhiệt (đã duyệt, chờ duyệt, đang chấm).
+  await seedDemoAssessments(conn, {
+    coordinator: ids.get("coordinator"),
+    unit_head: ids.get("unit_head"),
+    unit_focal: ids.get("unit_focal"),
   });
 }

@@ -1,12 +1,12 @@
 import { and, desc, eq, lt } from "drizzle-orm";
 import type { DbOrTx } from "@/server/db";
-import { cycles } from "@/server/db/schema";
+import { assessments, cycles } from "@/server/db/schema";
 
 /**
  * PreviousPeriodResolver (BR-05): khu vực đã có phiếu chính thức ở kỳ liền trước chưa.
  * Kỳ liền trước = chu kỳ đã đóng, cùng loại kỳ, kết thúc trước ngày bắt đầu kỳ này.
- * Kết quả chính thức (cycle_results) có từ P08; trước đó luôn trả false, nghĩa là
- * tiêu chí "so với kỳ trước" được đặt N/A tự động ở kỳ đầu tiên.
+ * "Phiếu chính thức" = phiếu có `is_official = true` (gắn khi đóng kỳ ở P08). Chưa có kỳ trước
+ * hoặc kỳ trước không có phiếu chính thức thì tiêu chí "so với kỳ trước" được đặt N/A tự động.
  */
 export async function previousCycle(conn: DbOrTx, cycleId: string) {
   const cur = await conn.query.cycles.findFirst({ where: eq(cycles.id, cycleId) });
@@ -20,9 +20,13 @@ export async function previousCycle(conn: DbOrTx, cycleId: string) {
   return prev ?? null;
 }
 
-/** P08 thay phần thân bằng truy vấn cycle_results của kỳ trước. */
-export async function hasOfficialPrevious(conn: DbOrTx, _areaId: string, cycleId: string): Promise<boolean> {
+export async function hasOfficialPrevious(conn: DbOrTx, areaId: string, cycleId: string): Promise<boolean> {
   const prev = await previousCycle(conn, cycleId);
   if (!prev) return false;
-  return false;
+  const [row] = await conn
+    .select({ id: assessments.id })
+    .from(assessments)
+    .where(and(eq(assessments.cycleId, prev.id), eq(assessments.areaId, areaId), eq(assessments.isOfficial, true)))
+    .limit(1);
+  return Boolean(row);
 }
