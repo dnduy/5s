@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ForbiddenError, ValidationError } from "@/lib/errors";
 import { addDaysISO, todayVN } from "@/lib/dates";
 import type { DbOrTx } from "@/server/db";
-import { assessmentItems, assessments, auditLogs, criteria, cycleResults, cycles, notifications, user } from "@/server/db/schema";
+import { assessmentItems, assessments, auditLogs, criteria, cycleResults, cycles, notifications } from "@/server/db/schema";
 import { guardMessage } from "@/server/actions/_run";
 import { closeCycle, closePreview, resolveOfficialAssessment } from "@/server/services/cycle-close";
 import { createCriteriaSet, createCriterion } from "@/server/services/criteria";
@@ -16,7 +16,7 @@ import { RankingExcel, ScoresExcel } from "@/server/reports/excel";
 import { SummaryPdf } from "@/server/reports/summary-pdf";
 import { schoolDashboard, unitDashboard } from "@/server/services/dashboard";
 import { reportData } from "@/server/services/reports";
-import { areaByCode, areaTypeId, inRollback, makeActor, unitId } from "./helpers";
+import { areaByCode, areaTypeId, inRollback, makeActor, unitId, certifyScorer } from "./helpers";
 
 const today = todayVN();
 type Sc = 1 | 2 | 3 | 4;
@@ -29,7 +29,7 @@ async function setup(tx: DbOrTx) {
   const nhiet = { focal: await makeActor(tx, ["unit_focal"], "K-NHIET", "Đầu mối Nhiệt P08"), head: await makeActor(tx, ["unit_head"], "K-NHIET", "Trưởng Nhiệt P08") };
   const member = await makeActor(tx, ["member"], "K-DIEN", "Thành viên P08");
   const auditor = await makeActor(tx, ["auditor"], "P-DT", "Kiểm tra viên P08");
-  await tx.update(user).set({ auditorCertifiedAt: new Date() }).where(eq(user.id, auditor.id));
+  await certifyScorer(tx, auditor.id);
   const sets: Record<string, string> = {};
   for (const t of ["WORKSHOP", "OFFICE", "LAB_CHEM"]) {
     const cs = await createCriteriaSet(tx, coord, { areaTypeId: await areaTypeId(tx, t), versionLabel: `P08-${t}` });

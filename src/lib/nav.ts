@@ -67,6 +67,7 @@ export const NAV: NavGroup[] = [
       },
       { href: "/daily-log", label: "Nhật ký 5S", icon: "book-open", perm: ["daily_log.write"], mobile: "Nhật ký" },
       { href: "/guides", label: "Hướng dẫn 5S", icon: "book", mobile: "Hướng dẫn" },
+      { href: "/training", label: "Đào tạo", icon: "graduation-cap", perm: ["training.learn", "training.manage"], mobile: "Đào tạo" },
     ],
   },
   {

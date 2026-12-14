@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 import { ForbiddenError, ValidationError } from "@/lib/errors";
 import { addDaysISO, todayVN } from "@/lib/dates";
 import type { DbOrTx } from "@/server/db";
-import { areaAssignments, assessmentItems, assessments, criteria, media, notifications, user } from "@/server/db/schema";
+import { areaAssignments, assessmentItems, assessments, criteria, media, notifications } from "@/server/db/schema";
 import { canViewMedia } from "@/server/authz/media-access";
 import { createCriteriaSet, createCriterion } from "@/server/services/criteria";
 import { createCycle, openCycle, setCycleCriteriaSets } from "@/server/services/cycles";
@@ -26,14 +26,14 @@ import {
   saveAssessmentItem,
   submitSelfAssessment,
 } from "@/server/services/self-assessments";
-import { areaByCode, areaTypeId, inRollback, makeActor, unitId } from "./helpers";
+import { areaByCode, areaTypeId, inRollback, makeActor, unitId, certifyScorer } from "./helpers";
 
 const today = todayVN();
 const base = { maxScore: 4, weight: 1, defaultSeverity: "housekeeping" as const };
 const photo = () => sharp({ create: { width: 32, height: 24, channels: 3, background: "#8a7" } }).jpeg().toBuffer();
 
 async function certify(tx: DbOrTx, id: string) {
-  await tx.update(user).set({ auditorCertifiedAt: new Date() }).where(eq(user.id, id));
+  await certifyScorer(tx, id);
 }
 
 async function setup(tx: DbOrTx) {

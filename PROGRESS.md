@@ -16,7 +16,7 @@
 | P07 | Thẻ đỏ | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P08 | Dashboard, đóng kỳ, báo cáo | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P09 | Hướng dẫn, thông báo | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
-| P10 | Đào tạo nội bộ | ☐ | | |
+| P10 | Đào tạo nội bộ | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P11 | Dự báo | ☐ | | |
 | P12 | Hoàn thiện, triển khai | ☐ | | |
 
@@ -25,6 +25,25 @@ Trạng thái dùng: ☐ Chưa làm / ◐ Đang làm / ☑ Hoàn thành / ⚠ Ho
 ---
 
 ## Nhật ký giai đoạn (thêm mới lên trên)
+
+### P10 - Đào tạo nội bộ - 2026-12-14
+**Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)
+**Đã làm:**
+- Bảng `courses`, `course_materials`, `quizzes`, `quiz_questions`, `quiz_options`, `enrollments` (một người một lượt mỗi khóa; ràng buộc hoàn thành phải có thời điểm hoàn thành; điểm 0 đến 100). Thêm loại cảnh báo `training_overdue`.
+- Service: danh sách khóa và khóa của tôi, chi tiết (đáp án đúng chỉ hiện cho Ban Điều phối), tạo và sửa khóa, tài liệu (ảnh qua kho minh chứng, đường dẫn chỉ nhận https), câu hỏi trắc nghiệm (2 đến 8 đáp án, đúng 1 đáp án đúng), giao khóa theo vai trò và đơn vị (không trùng, không reset kết quả, gửi thông báo), làm bài và chấm, đánh dấu quá hạn, báo cáo theo phạm vi `reports.export`.
+- BR-24: kiểm tra viên phải hoàn thành các khóa bắt buộc đang bật mới được giao chấm; `auditor_certified_at` được đồng bộ từ kết quả khóa. BR-29.6: job `alerts` báo người chấm chưa qua khóa 5S cơ bản hoặc Kiểm tra viên nội bộ; báo khóa quá hạn cho người học, trưởng đơn vị, đầu mối, leo thang lên Ban Điều phối.
+- Màn hình: **Đào tạo** (khóa của tôi, tất cả khóa, % hoàn thành cho người quản lý), chi tiết khóa (tài liệu, bài kiểm tra ô chọn lớn cho điện thoại, khu quản lý: giao khóa, thêm tài liệu, câu hỏi), thêm và sửa khóa, **Báo cáo đào tạo**. Menu thêm mục Đào tạo cho mọi vai trò.
+- Seed cấu hình: 4 khóa khung "Chờ biên soạn". Dữ liệu mẫu: câu hỏi [DỮ LIỆU MẪU] và kết quả học để chạy thử cảnh báo.
+- Hướng dẫn: `docs/user-guide/dao-tao.md`.
+**File chính:** `src/server/db/schema/training.ts`, `src/server/services/training.ts`, `src/server/actions/training.ts`, `src/server/seed/training.ts`, `src/server/jobs/alert-sweep.ts`, `src/components/training/*`, `src/app/(app)/training/**`.
+**Migration mới:** `0016_training.sql`.
+**Test:** 151 pass / 0 fail. Mới: seed khung idempotent; quản lý khóa và kiểm tra câu hỏi, người học không thấy đáp án; giao theo vai trò và đơn vị (không trùng, có thông báo, không reset khóa đã xong); làm bài đạt và chưa đạt; BR-24 và BR-29.6 (kiểm tra viên chưa qua khóa bị chặn, qua bài thì được giao, cảnh báo người chấm chưa đào tạo); quá hạn sinh cảnh báo, phạm vi báo cáo, hoàn thành thì đóng cảnh báo. Test cũ chuyển sang chứng nhận qua khóa (`certifyScorer`). `pnpm db:reset`, `lint`, `typecheck`, `build`: qua. Chạy `next start`: thành viên học được, bị 403 ở báo cáo và thêm, sửa khóa; trưởng đơn vị xem được báo cáo; Ban Điều phối mở được tất cả.
+**Quyết định kỹ thuật đã đưa ra:**
+- Chứng nhận chấm điểm = hoàn thành mọi khóa đang bật có cờ "bắt buộc để chấm"; nếu không có khóa nào như vậy thì dùng lại cờ `auditor_certified_at` như trước.
+- Thiếu khóa 5S cơ bản trong hệ thống thì coi như mọi người đã qua (không sinh cảnh báo giả).
+- Bài kiểm tra chỉ trắc nghiệm một đáp án, làm lại không giới hạn số lần.
+**Còn tồn:** Kiểm tra giao diện bài kiểm tra ở 375px bằng trình duyệt tự động làm ở P12.
+**Cần chủ dự án quyết:** nội dung, câu hỏi thật và điểm chuẩn của 4 khóa (hiện chỉ là khung và câu hỏi mẫu).
 
 ### P09 - Hướng dẫn, thư viện mẫu, thông báo - 2026-12-14
 **Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)

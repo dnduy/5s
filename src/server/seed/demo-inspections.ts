@@ -2,7 +2,7 @@ import { and, asc, eq } from "drizzle-orm";
 import sharp from "sharp";
 import { todayVN } from "@/lib/dates";
 import type { DbOrTx } from "@/server/db";
-import { areas, assessmentItems, assessments, criteria, cycles, inspectionRounds, units, user } from "@/server/db/schema";
+import { areas, assessmentItems, assessments, criteria, cycles, inspectionRounds, units } from "@/server/db/schema";
 import { loadActor } from "@/server/authz/actor";
 import {
   addInspectionPhoto,
@@ -35,8 +35,7 @@ export async function seedDemoInspections(
   const cycle = await conn.query.cycles.findFirst({ where: eq(cycles.code, DEMO_CYCLE_CODE) });
   const nhiet = await conn.query.units.findFirst({ where: eq(units.code, "K-NHIET") });
   if (!cycle || !nhiet) return false;
-  // BR-24: kiểm tra viên mẫu coi như đã hoàn thành khóa Kiểm tra viên nội bộ.
-  await conn.update(user).set({ auditorCertifiedAt: new Date() }).where(eq(user.id, ids.auditor));
+  // BR-24: kiểm tra viên mẫu đã hoàn thành khóa Kiểm tra viên nội bộ (seedDemoTraining, P10).
   const [coord, auditor, focal] = await Promise.all([
     loadActor(conn, ids.coordinator),
     loadActor(conn, ids.auditor),

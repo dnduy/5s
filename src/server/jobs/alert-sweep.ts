@@ -1,5 +1,5 @@
 import { and, asc, count, eq, inArray, isNotNull, isNull, lte, notInArray, sql } from "drizzle-orm";
-import { addDaysISO, fmtVN } from "@/lib/dates";
+import { addDaysISO, diffDaysISO, fmtVN } from "@/lib/dates";
 import { severityLabels } from "@/lib/labels";
 import { db, type DbOrTx } from "@/server/db";
 import {
@@ -8,6 +8,8 @@ import {
   areas,
   assessments,
   correctiveActions,
+  courses,
+  enrollments,
   redTags,
   cycleCriteriaSets,
   cycleUnits,
@@ -24,8 +26,9 @@ import { correctiveDueBatch } from "@/server/services/corrective";
 import { redTagBacklogBatch } from "@/server/services/red-tags";
 import { redTagReviewDue } from "@/server/domain/red-tags/red-tag-rules";
 import { readSetting } from "@/server/settings/get-setting";
+import { basicTrainedIds, markOverdueEnrollments, scoringCertifiedIds } from "@/server/services/training";
 
-export type SweepPhase = "resolve" | "corrective" | "self" | "scorer" | "redtag" | "done";
+export type SweepPhase = "resolve" | "corrective" | "self" | "scorer" | "training" | "redtag" | "done";
 export interface SweepCursor {
   phase: SweepPhase;
   lastId: string | null;
@@ -39,7 +42,7 @@ export interface SweepOptions {
   saveCursor?: (c: SweepCursor, processed: number) => Promise<void>;
 }
 
-const PHASES: SweepPhase[] = ["resolve", "corrective", "self", "scorer", "redtag", "done"];
+const PHASES: SweepPhase[] = ["resolve", "corrective", "self", "scorer", "training", "redtag", "done"];
 
 function dueText(stage: EscalationStage, due: string) {
   if (stage.daysOverdue < 0) return `còn ${-stage.daysOverdue} ngày (hạn ${fmtVN(due)})`;
@@ -95,7 +98,18 @@ async function resolvePhase(conn: DbOrTx) {
       ),
     )
     .returning({ id: alerts.id });
-  return r1.length + r2.length;
+  const r3 = await conn
+    .update(alerts)
+    .set({ status: "resolved", resolvedAt: new Date() })
+    .where(
+      and(
+        eq(alerts.status, "open"),
+        eq(alerts.subjectType, "enrollment"),
+        inArray(alerts.subjectId, conn.select({ id: enrollments.id }).from(enrollments).where(eq(enrollments.status, "completed"))),
+      ),
+    )
+    .returning({ id: alerts.id });
+  return r1.length + r2.length + r3.length;
 }
 
 /** Số khu vực của đơn vị trong chu kỳ chưa nộp tự đánh giá. */
@@ -117,7 +131,7 @@ async function missingSelfAssessments(conn: DbOrTx, cycleId: string, unitId: str
 }
 
 /**
- * Quét cảnh báo hằng đêm (BR-27..BR-30): overdue_corrective, late_self_assessment, untrained_scorer.
+ * Quét cảnh báo hằng đêm (BR-27..BR-30): overdue_corrective, late_self_assessment, untrained_scorer, training_overdue.
  * Idempotent nhờ dedupe_key; xử lý theo lô với con trỏ để chạy tiếp nếu hết thời gian.
  */
 export async function runAlertSweep(runDate: string, opts: SweepOptions = {}) {
@@ -223,15 +237,12 @@ export async function runAlertSweep(runDate: string, opts: SweepOptions = {}) {
       }
       cursor = rows.length < batch ? { phase: "scorer", lastId: null } : { phase: "self", lastId: rows[rows.length - 1]!.id };
     } else if (cursor.phase === "scorer") {
-      // untrained_scorer: trước P10 dựa trên auditor_certified_at (BR-24, BR-29.6). Ban Điều phối được miễn.
-      const coordinatorIds = conn
-        .select({ id: userRoles.userId })
-        .from(userRoles)
-        .innerJoin(roles, eq(roles.id, userRoles.roleId))
-        .where(eq(roles.code, "coordinator"));
+      // untrained_scorer (BR-24, BR-29.6, P10): người đang được giao chấm mà chưa hoàn thành khóa 5S cơ bản,
+      // hoặc kiểm tra viên chưa hoàn thành khóa Kiểm tra viên nội bộ (Ban Điều phối được miễn khóa này).
       const rows = await conn
         .select({
           id: assessments.id,
+          assessorId: user.id,
           assessorName: user.name,
           areaId: areas.id,
           areaName: areas.name,
@@ -247,14 +258,31 @@ export async function runAlertSweep(runDate: string, opts: SweepOptions = {}) {
             eq(cycles.status, "open"),
             eq(assessments.kind, "inspection"),
             inArray(assessments.status, ["not_started", "in_progress"]),
-            isNull(user.auditorCertifiedAt),
-            notInArray(user.id, coordinatorIds),
             cursor.lastId ? sql`${assessments.id} > ${cursor.lastId}` : undefined,
           ),
         )
         .orderBy(asc(assessments.id))
         .limit(batch);
+      const people = [...new Set(rows.map((r) => r.assessorId))];
+      const coordinatorIds = new Set(
+        people.length
+          ? (
+              await conn
+                .select({ id: userRoles.userId })
+                .from(userRoles)
+                .innerJoin(roles, eq(roles.id, userRoles.roleId))
+                .where(and(eq(roles.code, "coordinator"), inArray(userRoles.userId, people)))
+            ).map((r) => r.id)
+          : [],
+      );
+      const basicOk = await basicTrainedIds(conn, people);
+      const scoringOk = await scoringCertifiedIds(conn, people);
       for (const r of rows) {
+        processed++;
+        const missing: string[] = [];
+        if (!basicOk.has(r.assessorId)) missing.push("khóa 5S cơ bản");
+        if (!coordinatorIds.has(r.assessorId) && !scoringOk.has(r.assessorId)) missing.push("khóa Kiểm tra viên nội bộ");
+        if (missing.length === 0) continue;
         coords.ids ??= await usersWithRoles(conn, ["coordinator"]);
         const id = await raiseAlert(conn, {
           type: "untrained_scorer",
@@ -264,15 +292,64 @@ export async function runAlertSweep(runDate: string, opts: SweepOptions = {}) {
           subjectId: r.id,
           unitId: r.unitId,
           areaId: r.areaId,
-          message: `${r.assessorName} chưa hoàn thành khóa Kiểm tra viên nội bộ nhưng đang được giao chấm ${r.areaName}`,
+          message: `${r.assessorName} chưa hoàn thành ${missing.join(" và ")} nhưng đang được giao chấm ${r.areaName}`,
           recipients: coords.ids,
           link: `/inspections/${r.id}`,
           isDemo: r.isDemo,
         });
         if (id) raised++;
-        processed++;
       }
-      cursor = rows.length < batch ? { phase: "redtag", lastId: null } : { phase: "scorer", lastId: rows[rows.length - 1]!.id };
+      cursor = rows.length < batch ? { phase: "training", lastId: null } : { phase: "scorer", lastId: rows[rows.length - 1]!.id };
+    } else if (cursor.phase === "training") {
+      // Khóa đào tạo quá hạn (P10): gắn trạng thái overdue rồi nhắc người học và lãnh đạo đơn vị.
+      if (!cursor.lastId) processed += await markOverdueEnrollments(conn, runDate);
+      const rows = await conn
+        .select({
+          id: enrollments.id,
+          userId: enrollments.userId,
+          userName: user.name,
+          unitId: user.unitId,
+          courseId: courses.id,
+          courseName: courses.name,
+          dueOn: enrollments.dueOn,
+          isDemo: enrollments.isDemo,
+        })
+        .from(enrollments)
+        .innerJoin(user, eq(user.id, enrollments.userId))
+        .innerJoin(courses, eq(courses.id, enrollments.courseId))
+        .where(
+          and(
+            eq(enrollments.status, "overdue"),
+            eq(user.isActive, true),
+            eq(courses.isActive, true),
+            cursor.lastId ? sql`${enrollments.id} > ${cursor.lastId}` : undefined,
+          ),
+        )
+        .orderBy(asc(enrollments.id))
+        .limit(batch);
+      for (const r of rows) {
+        processed++;
+        const days = diffDaysISO(r.dueOn, runDate);
+        // Leo thang lên Ban Điều phối khi quá mốc leo thang cuối cùng (escalate_after_days).
+        const escalate = cfg.escalateAfterDays.length > 0 && days >= Math.max(...cfg.escalateAfterDays);
+        const leads = r.unitId ? (await unitUsersWithRoles(conn, [r.unitId], ["unit_head", "unit_focal"])).map((p) => p.id) : [];
+        if (escalate || leads.length === 0) coords.ids ??= await usersWithRoles(conn, ["coordinator"]);
+        const id = await raiseAlert(conn, {
+          type: "training_overdue",
+          level: escalate ? "escalated" : "warning",
+          stage: escalate ? "escalated" : "overdue",
+          subjectType: "enrollment",
+          subjectId: r.id,
+          unitId: r.unitId,
+          dueReferenceOn: r.dueOn,
+          message: `${r.userName} chưa hoàn thành khóa "${r.courseName}", quá hạn ${days} ngày (hạn ${fmtVN(r.dueOn)})`,
+          recipients: [r.userId, ...leads, ...(escalate || leads.length === 0 ? (coords.ids ?? []) : [])],
+          link: `/training/${r.courseId}`,
+          isDemo: r.isDemo,
+        });
+        if (id) raised++;
+      }
+      cursor = rows.length < batch ? { phase: "redtag", lastId: null } : { phase: "training", lastId: rows[rows.length - 1]!.id };
     } else if (cursor.phase === "redtag") {
       // BR-26: chưa chốt red_tag_review_days (null) thì không phát cảnh báo tồn đọng.
       const rows = await redTagBacklogBatch(conn, runDate, cfg.redTagReviewDays, cursor.lastId, batch);

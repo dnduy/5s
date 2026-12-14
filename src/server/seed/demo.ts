@@ -11,6 +11,7 @@ import { seedDemoCorrective } from "./demo-corrective";
 import { seedDemoRedTags } from "./demo-red-tags";
 import { publishGuideSkeletonForDemo } from "./guides";
 import { seedDemoHistory } from "./demo-history";
+import { seedDemoTraining } from "./training";
 
 export const DEMO_PASSWORD = "password";
 
@@ -52,6 +53,8 @@ export async function seedDemo(conn: DbOrTx): Promise<void> {
       .where(eq(units.id, nhiet));
   // P09: xuất bản nội dung khung hướng dẫn để chạy thử.
   await publishGuideSkeletonForDemo(conn);
+  // P10: câu hỏi giả và lượt học mẫu; kiểm tra viên mẫu hoàn thành khóa Kiểm tra viên nội bộ (BR-24).
+  await seedDemoTraining(conn, Object.fromEntries(ids));
   // P02: 9 bộ tiêu chí giả, 152 tiêu chí, nhãn [DỮ LIỆU MẪU].
   await seedDemoCriteria(conn, ids.get("coordinator") ?? null);
   // P08: 6 kỳ tháng đã đóng (điểm, xếp hạng, xu hướng). Chạy trước kỳ đang mở.

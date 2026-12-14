@@ -10,3 +10,4 @@ export * from "./alerts";
 export * from "./red-tags";
 export * from "./results";
 export * from "./guides";
+export * from "./training";

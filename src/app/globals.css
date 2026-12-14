@@ -398,3 +398,19 @@ a.guide-card p{font-size:12.5px;color:var(--muted);margin-top:4px}
 .sample-pair figure{margin:0}
 .sample-pair img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:8px;border:1px solid var(--line)}
 .sample-pair figcaption{font-size:12px;margin-top:3px}
+
+/* P10: đào tạo */
+.quiz{list-style:none;padding:0;margin:0;display:grid;gap:14px}
+.quiz-q fieldset{border:1px solid var(--line);border-radius:12px;padding:12px;margin:0;background:var(--surface)}
+.quiz-q legend{font-weight:600;font-size:14.5px;padding:0 4px;line-height:1.45}
+.quiz-opt{display:flex;gap:10px;align-items:center;min-height:44px;padding:8px 10px;border:1px solid var(--line);border-radius:10px;margin-top:8px;cursor:pointer;font-size:14px}
+.quiz-opt input{width:20px;height:20px;flex:none;accent-color:var(--primary)}
+.quiz-opt:has(input:checked){border-color:var(--primary);background:var(--primary-soft)}
+.material{padding:12px 0;border-bottom:1px solid var(--line)}
+.material:last-child{border-bottom:0}
+.material h4{margin:0 0 6px;font-size:14.5px}
+.q-admin{padding:10px 0;border-bottom:1px solid var(--line)}
+.q-admin:last-child{border-bottom:0}
+.q-admin ul{margin:6px 0 0;padding-left:18px;font-size:13px}
+.q-admin li.ok{color:var(--primary-dark);font-weight:600}
+@media (max-width:640px){.quiz-q fieldset{padding:10px}.quiz-opt{font-size:15px}}

@@ -3,6 +3,7 @@ import { settings } from "@/server/db/schema";
 import { SETTING_DEFAULTS, SETTING_KEYS } from "@/server/settings/defaults";
 import { seedGuideSkeleton } from "./guides";
 import { seedOrg, seedRbac } from "./org";
+import { seedCourseSkeleton } from "./training";
 
 /** Nạp tham số mặc định (docs/09 mục 6). Idempotent: không ghi đè giá trị đã chỉnh. */
 export async function seedSettings(conn: DbOrTx): Promise<void> {
@@ -20,4 +21,5 @@ export async function seedBase(conn: DbOrTx): Promise<void> {
   await seedRbac(conn);
   await seedOrg(conn);
   await seedGuideSkeleton(conn);
+  await seedCourseSkeleton(conn);
 }

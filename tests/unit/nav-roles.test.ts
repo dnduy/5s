@@ -12,13 +12,13 @@ const menuOf = (role: RoleCode) =>
 describe("Menu theo 7 vai trò (docs/05, P01)", () => {
   it("mỗi vai trò thấy đúng các mục", () => {
     const expected: Record<RoleCode, string[]> = {
-      admin: ["/", "/alerts", "/guides", "/units", "/areas", "/config-warnings", "/account", "/admin/users", "/admin/settings", "/audit"],
-      coordinator: ["/", "/self-assessments", "/inspections", "/corrective", "/red-tags", "/reports", "/alerts", "/cycles", "/plans", "/guides", "/units", "/areas", "/config-warnings", "/criteria", "/account", "/audit"],
-      unit_head: ["/", "/self-assessments", "/inspections", "/corrective", "/red-tags", "/reports", "/alerts", "/plans", "/daily-log", "/guides", "/units", "/areas", "/config-warnings", "/account"],
-      unit_focal: ["/", "/self-assessments", "/inspections", "/corrective", "/red-tags", "/reports", "/alerts", "/plans", "/daily-log", "/guides", "/units", "/areas", "/config-warnings", "/account"],
-      auditor: ["/", "/inspections", "/corrective", "/alerts", "/guides", "/account"],
-      member: ["/", "/self-assessments", "/inspections", "/corrective", "/red-tags", "/alerts", "/daily-log", "/guides", "/units", "/areas", "/account"],
-      leadership: ["/", "/self-assessments", "/inspections", "/corrective", "/red-tags", "/reports", "/alerts", "/cycles", "/plans", "/guides", "/units", "/areas", "/account"],
+      admin: ["/", "/alerts", "/guides", "/training", "/units", "/areas", "/config-warnings", "/account", "/admin/users", "/admin/settings", "/audit"],
+      coordinator: ["/", "/self-assessments", "/inspections", "/corrective", "/red-tags", "/reports", "/alerts", "/cycles", "/plans", "/guides", "/training", "/units", "/areas", "/config-warnings", "/criteria", "/account", "/audit"],
+      unit_head: ["/", "/self-assessments", "/inspections", "/corrective", "/red-tags", "/reports", "/alerts", "/plans", "/daily-log", "/guides", "/training", "/units", "/areas", "/config-warnings", "/account"],
+      unit_focal: ["/", "/self-assessments", "/inspections", "/corrective", "/red-tags", "/reports", "/alerts", "/plans", "/daily-log", "/guides", "/training", "/units", "/areas", "/config-warnings", "/account"],
+      auditor: ["/", "/inspections", "/corrective", "/alerts", "/guides", "/training", "/account"],
+      member: ["/", "/self-assessments", "/inspections", "/corrective", "/red-tags", "/alerts", "/daily-log", "/guides", "/training", "/units", "/areas", "/account"],
+      leadership: ["/", "/self-assessments", "/inspections", "/corrective", "/red-tags", "/reports", "/alerts", "/cycles", "/plans", "/guides", "/training", "/units", "/areas", "/account"],
     };
     for (const r of ROLE_CODES) expect(menuOf(r), r).toEqual(expected[r]);
   });

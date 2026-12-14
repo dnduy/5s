@@ -309,6 +309,7 @@ export const ALERT_TYPES = [
   "score_drop",
   "safety_fail",
   "untrained_scorer",
+  "training_overdue",
 ] as const;
 export type AlertType = (typeof ALERT_TYPES)[number];
 export const alertTypeLabels: Record<AlertType, string> = {
@@ -318,6 +319,7 @@ export const alertTypeLabels: Record<AlertType, string> = {
   score_drop: "Điểm tụt",
   safety_fail: "Lỗi an toàn",
   untrained_scorer: "Người chấm chưa qua đào tạo",
+  training_overdue: "Khóa đào tạo quá hạn",
 };
 export const ALERT_LEVELS = ["remind", "warning", "escalated"] as const;
 export type AlertLevel = (typeof ALERT_LEVELS)[number];
@@ -356,4 +358,36 @@ export const guideCategoryLabels: Record<string, string> = {
   sample_image: "Ảnh mẫu",
   video: "Video",
   faq: "Hỏi đáp",
+};
+
+// P10: đào tạo
+export const TRAINING_AUDIENCES = ["all_staff", "unit_leads", "auditors", "leadership"] as const;
+export type TrainingAudience = (typeof TRAINING_AUDIENCES)[number];
+export const trainingAudienceLabels: Record<TrainingAudience, string> = {
+  all_staff: "Toàn thể cán bộ, giảng viên và sinh viên trực xưởng",
+  unit_leads: "Trưởng đơn vị và đầu mối 5S",
+  auditors: "Kiểm tra viên nội bộ",
+  leadership: "Lãnh đạo nhà trường",
+};
+export const TRAINING_STATUSES = ["assigned", "in_progress", "completed", "overdue"] as const;
+export type TrainingStatus = (typeof TRAINING_STATUSES)[number];
+export const trainingStatusLabels: Record<TrainingStatus, string> = {
+  assigned: "Chưa học",
+  in_progress: "Đang học",
+  completed: "Đã hoàn thành",
+  overdue: "Quá hạn",
+};
+export const trainingStatusClass: Record<TrainingStatus, string> = {
+  assigned: "pill pill-gray",
+  in_progress: "pill pill-doing",
+  completed: "pill pill-done",
+  overdue: "pill pill-over",
+};
+export const COURSE_MATERIAL_TYPES = ["document", "video", "image", "link"] as const;
+export type CourseMaterialType = (typeof COURSE_MATERIAL_TYPES)[number];
+export const courseMaterialTypeLabels: Record<CourseMaterialType, string> = {
+  document: "Tài liệu",
+  video: "Video",
+  image: "Hình ảnh",
+  link: "Liên kết",
 };

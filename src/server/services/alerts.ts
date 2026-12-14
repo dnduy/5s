@@ -148,6 +148,8 @@ export function alertLink(subjectType: string, subjectId: string) {
       return `/self-assessments`;
     case "red_tag":
       return `/red-tags/${subjectId}`;
+    case "enrollment":
+      return `/training`;
     default:
       return "/alerts";
   }

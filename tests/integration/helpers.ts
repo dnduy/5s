@@ -53,3 +53,10 @@ export async function makeActor(conn: DbOrTx, roles: string[], unitCode?: string
   if (!a) throw new Error("Không nạp được actor");
   return a;
 }
+
+/** Người chấm đã hoàn thành khóa 5S cơ bản và Kiểm tra viên nội bộ (BR-24, BR-29.6; P10 dựa trên enrollments). */
+export async function certifyScorer(conn: DbOrTx, userId: string): Promise<void> {
+  const { COURSE_CODES, recordCompletion } = await import("@/server/services/training");
+  await recordCompletion(conn, { courseCode: COURSE_CODES.basic, userId });
+  await recordCompletion(conn, { courseCode: COURSE_CODES.auditor, userId });
+}

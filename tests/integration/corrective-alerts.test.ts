@@ -38,14 +38,14 @@ import { listAlerts, markAlertRead, setEmailEnabled } from "@/server/services/al
 import { runAlertSweep } from "@/server/jobs/alert-sweep";
 import { buildWeeklyReport } from "@/server/jobs/weekly-report";
 import { dispatchPendingEmails, type EmailMessage } from "@/server/notify/email";
-import { areaByCode, areaTypeId, inRollback, makeActor, unitId } from "./helpers";
+import { areaByCode, areaTypeId, inRollback, makeActor, unitId, certifyScorer } from "./helpers";
 
 const today = todayVN();
 const base = { maxScore: 4, weight: 1 };
 const photo = () => sharp({ create: { width: 32, height: 24, channels: 3, background: "#7a8" } }).jpeg().toBuffer();
 
 async function certify(tx: DbOrTx, id: string) {
-  await tx.update(user).set({ auditorCertifiedAt: new Date() }).where(eq(user.id, id));
+  await certifyScorer(tx, id);
 }
 
 async function setup(tx: DbOrTx) {

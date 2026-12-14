@@ -1,3 +1,4 @@
+import { scoringCertifiedIds } from "@/server/services/training";
 import { and, asc, count, desc, eq, gte, inArray, isNotNull, isNull, lte, or, sql } from "drizzle-orm";
 import { z } from "zod";
 import { ForbiddenError, NotFoundError, ValidationError } from "@/lib/errors";
@@ -69,27 +70,28 @@ async function rolesOf(conn: DbOrTx, userIds: string[]) {
 }
 
 /**
- * Người được giao chấm: Ban Điều phối, hoặc kiểm tra viên đã có chứng nhận (BR-24).
+ * Người được giao chấm: Ban Điều phối, hoặc kiểm tra viên đã hoàn thành khóa Kiểm tra viên nội bộ (BR-24, P10:
+ * dựa trên enrollments; cờ auditor_certified_at chỉ còn để tương thích khi chưa có khóa bắt buộc).
  * Tài khoản có vai trò quản trị không được chấm dù có vai trò khác (docs/05 mục 3.5).
  */
 export async function eligibleAssessors(conn: DbOrTx) {
   const rows = await conn
-    .select({ id: user.id, name: user.name, unitId: user.unitId, certifiedAt: user.auditorCertifiedAt, code: roles.code })
+    .select({ id: user.id, name: user.name, unitId: user.unitId, code: roles.code })
     .from(user)
     .innerJoin(userRoles, eq(userRoles.userId, user.id))
     .innerJoin(roles, eq(roles.id, userRoles.roleId))
     .where(and(eq(user.isActive, true), inArray(roles.code, ["auditor", "coordinator"])));
-  const roleMap = await rolesOf(
-    conn,
-    rows.map((r) => r.id),
-  );
+  const ids = [...new Set(rows.map((r) => r.id))];
+  const roleMap = await rolesOf(conn, ids);
+  const certified = await scoringCertifiedIds(conn, ids);
   const seen = new Map<string, { id: string; name: string; unitId: string | null; isCoordinator: boolean; certified: boolean }>();
   for (const r of rows) {
     const rs = roleMap.get(r.id) ?? [];
     if (rs.includes("admin")) continue;
     const isCoordinator = rs.includes("coordinator");
-    if (!isCoordinator && !r.certifiedAt) continue;
-    seen.set(r.id, { id: r.id, name: r.name, unitId: r.unitId, isCoordinator, certified: !!r.certifiedAt });
+    const ok = certified.has(r.id);
+    if (!isCoordinator && !ok) continue;
+    seen.set(r.id, { id: r.id, name: r.name, unitId: r.unitId, isCoordinator, certified: ok });
   }
   return [...seen.values()].sort((a, b) => a.name.localeCompare(b.name, "vi"));
 }
@@ -156,10 +158,9 @@ async function assessorProblem(
 ): Promise<string | null> {
   const eligible = (await eligibleAssessors(tx)).find((e) => e.id === assessorId);
   if (!eligible) {
-    const [u] = await tx.select({ certifiedAt: user.auditorCertifiedAt }).from(user).where(eq(user.id, assessorId));
     const rs = (await rolesOf(tx, [assessorId])).get(assessorId) ?? [];
     if (rs.includes("admin")) return "Tài khoản quản trị không được giao chấm.";
-    if (rs.includes("auditor") && !u?.certifiedAt)
+    if (rs.includes("auditor") && !(await scoringCertifiedIds(tx, [assessorId])).has(assessorId))
       return "Kiểm tra viên chưa hoàn thành khóa Kiểm tra viên nội bộ nên chưa được giao chấm.";
     return "Người này không có vai trò kiểm tra viên hoặc Ban Điều phối.";
   }
