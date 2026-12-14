@@ -4,6 +4,7 @@ import { areas, assessmentItems, assessments, criteria, cycleResults, cycleUnits
 import { notifyInApp, unitUsersWithRoles, usersWithRoles } from "@/server/notify/notify";
 import { raiseAlert } from "@/server/services/alerts";
 import { generateCorrectiveActions } from "@/server/services/corrective";
+import { onCycleClosed } from "@/server/services/forecast";
 import { on } from "./bus";
 
 // Mở chu kỳ: báo Trưởng đơn vị và Đầu mối 5S của từng đơn vị tham gia (Quy trình 1 bước 3).
@@ -243,6 +244,11 @@ on("AssessmentItemScored", async (tx, { itemId }) => {
 });
 
 // Đóng kỳ: báo kết quả chính thức cho Trưởng đơn vị và Đầu mối; đơn vị cần cải thiện nhận lời nhắc riêng (BR-33).
+// P11: cảnh báo tụt điểm (BR-29.4), lỗi lặp và dự báo mới ngay khi đóng kỳ.
+on("CycleClosed", async (tx, { cycleId }) => {
+  await onCycleClosed(tx, cycleId);
+});
+
 on("CycleClosed", async (tx, { cycleId }) => {
   const cycle = await tx.query.cycles.findFirst({ where: eq(cycles.id, cycleId) });
   if (!cycle) return;

@@ -21,7 +21,9 @@ import type { Actor } from "@/server/authz/actor";
 import { assertCan } from "@/server/authz/authorize";
 import { round2 } from "@/server/domain/scoring/score-calculator";
 import { readSetting } from "@/server/settings/get-setting";
+import { comparisonCycles } from "@/server/domain/results/semester";
 import { computeCycleResults } from "./cycle-close";
+import { schoolForecasts, topRepeatCriteria, unitForecast, unitRiskCriteria } from "./forecast";
 import { cycleProgress, openCycles } from "./cycles";
 
 type ActorLike = Pick<Actor, "id" | "unitId" | "perms">;
@@ -234,12 +236,26 @@ export async function schoolDashboard(conn: DbOrTx, actor: ActorLike, today = to
   const ranking = latest ? await unitRowsOf(conn, latest.id) : [];
   const prevRanking = previous ? await unitRowsOf(conn, previous.id) : [];
   const prevBy = new Map(prevRanking.map((r) => [`${r.unitId}|${r.peerGroup}`, r.score]));
+  const fc = await schoolForecasts(conn);
   const rankingWithTrend = ranking.map((r) => {
     const p = prevBy.get(`${r.unitId}|${r.peerGroup}`);
-    return { ...r, delta: r.score !== null && p !== undefined && p !== null ? round2(r.score - p) : null };
+    return {
+      ...r,
+      delta: r.score !== null && p !== undefined && p !== null ? round2(r.score - p) : null,
+      forecast: fc.byUnitGroup.get(`${r.unitId}|${r.peerGroup}`) ?? null,
+    };
   });
 
-  // Bản đồ nhiệt đơn vị × kỳ: trung bình điểm khu vực của đơn vị trong kỳ.
+  // Bản đồ nhiệt đơn vị × kỳ: trung bình điểm khu vực của đơn vị trong kỳ. Đơn vị có cảnh báo an toàn
+  // đang mở tô đỏ ở cột dự báo (docs/07 mục 3).
+  const safetyUnits = new Set(
+    (
+      await conn
+        .selectDistinct({ unitId: correctiveActions.unitId })
+        .from(correctiveActions)
+        .where(and(OPEN_CA, eq(correctiveActions.severity, "safety")))
+    ).map((r) => r.unitId),
+  );
   const unitIds = [...new Set(areaRows.map((r) => r.unitId))];
   const unitNames = unitIds.length
     ? await conn.select({ id: units.id, code: units.code, name: units.name }).from(units).where(inArray(units.id, unitIds)).orderBy(asc(units.code))
@@ -251,6 +267,8 @@ export async function schoolDashboard(conn: DbOrTx, actor: ActorLike, today = to
     cells: closed.map((c) =>
       mean(areaRows.filter((r) => r.cycleId === c.id && r.unitId === u.id && r.score !== null).map((r) => r.score!)),
     ),
+    forecast: fc.byUnit.get(u.id) ?? null,
+    safetyOpen: safetyUnits.has(u.id),
   }));
 
   const [current] = await openCycles(conn);
@@ -300,6 +318,7 @@ export async function schoolDashboard(conn: DbOrTx, actor: ActorLike, today = to
       conn,
       closed.map((c) => c.id),
     ),
+    topRepeat: await topRepeatCriteria(conn, 10),
     highRisk: await highRiskAreas(conn, latest?.id ?? null, today),
     urgent: await urgentCorrective(conn, today),
     queue: { selfToReview: queue?.selfToReview ?? 0, correctiveToVerify: ca?.waitingVerify ?? 0 },
@@ -364,6 +383,8 @@ export async function unitDashboard(conn: DbOrTx, actor: ActorLike, today = toda
     score: mean(areaRows.filter((r) => r.cycleId === c.id && r.unitId === unitId && r.score !== null).map((r) => r.score!)),
   }));
   const latestRank = latest ? (await unitRowsOf(conn, latest.id)).filter((r) => r.unitId === unitId) : [];
+  const forecast = await unitForecast(conn, unitId);
+  const compare = latest ? await semesterCompare(conn, latest, unitId) : null;
 
   return {
     unit,
@@ -385,12 +406,42 @@ export async function unitDashboard(conn: DbOrTx, actor: ActorLike, today = toda
     safetyOverdue: await overdueSafety(conn, today, unitId),
     urgent: await urgentCorrective(conn, today, unitId),
     redTags: await redTagBacklog(conn, today, unitId),
-    riskCriteria: await repeatedFaults(
-      conn,
-      closed.map((c) => c.id),
-      unitId,
-    ),
+    forecast: forecast?.total
+      ? {
+          score: forecast.total.predictedScore,
+          low: forecast.total.ciLow,
+          high: forecast.total.ciHigh,
+          classification: forecast.total.predictedClassification as Classification,
+          groups: Object.fromEntries(FIVE_S.map((s) => [s, forecast.groups[s]?.predictedScore ?? null])) as Record<FiveS, number | null>,
+          generatedAt: forecast.total.generatedAt,
+        }
+      : null,
+    areaForecasts: Object.fromEntries([...(forecast?.byArea ?? new Map()).entries()].map(([k, v]) => [k, { score: v.predictedScore, low: v.ciLow, high: v.ciHigh }])) as Record<
+      string,
+      { score: number; low: number; high: number }
+    >,
+    compare,
+    riskTop: await unitRiskCriteria(conn, unitId, 3),
   };
+}
+
+/** So sánh kỳ đã đóng gần nhất với kỳ liền trước và kỳ cùng giai đoạn của học kỳ trước (docs/07 mục 2.5). */
+async function semesterCompare(conn: DbOrTx, latest: typeof cycles.$inferSelect, unitId: string) {
+  const closed = await conn
+    .select()
+    .from(cycles)
+    .where(and(eq(cycles.status, "closed"), eq(cycles.periodType, latest.periodType)))
+    .orderBy(desc(cycles.startsOn))
+    .limit(24);
+  const refs = comparisonCycles(latest, closed);
+  const ids = [latest, refs.previous, refs.samePhasePreviousSemester].filter((c): c is NonNullable<typeof c> => !!c).map((c) => c.id);
+  const rows = await conn
+    .select({ cycleId: cycleResults.cycleId, score: cycleResults.score })
+    .from(cycleResults)
+    .where(and(inArray(cycleResults.cycleId, ids), eq(cycleResults.unitId, unitId), isNotNull(cycleResults.areaId)));
+  const scoreOf = (id: string) => mean(rows.filter((r) => r.cycleId === id && r.score !== null).map((r) => r.score!));
+  const ref = (c: (typeof closed)[number] | null) => (c ? { name: c.name, score: scoreOf(c.id) } : null);
+  return { latest: { name: latest.name, score: scoreOf(latest.id) }, previous: ref(refs.previous), samePhase: ref(refs.samePhasePreviousSemester) };
 }
 
 export type SchoolDashboard = Awaited<ReturnType<typeof schoolDashboard>>;

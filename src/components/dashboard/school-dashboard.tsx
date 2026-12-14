@@ -49,7 +49,9 @@ export function SchoolDashboardView({ d, today }: { d: SchoolDashboard; today: s
             {d.kpi.unitsSubmitted}
             <small> /{d.kpi.unitsTotal}</small>
           </div>
-          <div className="delta warn">{d.current ? `Kỳ đang mở: ${d.current.name}` : "Không có kỳ đang mở"}</div>
+          <div className="delta warn">
+            {d.current ? `Kỳ đang mở: ${d.current.name}` : "Không có kỳ đang mở"}
+          </div>
         </div>
         <div className="kpi">
           <div className="lbl">Việc khắc phục đang mở</div>
@@ -60,7 +62,9 @@ export function SchoolDashboardView({ d, today }: { d: SchoolDashboard; today: s
           <div className="lbl">Thẻ đỏ chưa xử lý</div>
           <div className="val">{d.redTags.open}</div>
           <div className="delta warn">
-            {d.redTags.reviewDays === null ? "Chưa đặt mốc xem xét thẻ đỏ" : `${d.redTags.stale} thẻ quá mốc ${d.redTags.reviewDays} ngày`}
+            {d.redTags.reviewDays === null
+              ? "Chưa đặt mốc xem xét thẻ đỏ"
+              : `${d.redTags.stale} thẻ quá mốc ${d.redTags.reviewDays} ngày`}
           </div>
         </div>
       </div>
@@ -71,13 +75,15 @@ export function SchoolDashboardView({ d, today }: { d: SchoolDashboard; today: s
             <div>
               <h3>Xếp hạng đơn vị{d.latest ? `, ${d.latest.name}` : ""}</h3>
               <p className="hint">
-                Chỉ so sánh trong cùng nhóm khu vực. Ngưỡng: từ {d.thresholds.excellent} Xuất sắc, từ {d.thresholds.good} Tốt, từ{" "}
-                {d.thresholds.pass} Đạt, dưới {d.thresholds.pass} Cần cải thiện.
+                Chỉ so sánh trong cùng nhóm khu vực. Ngưỡng: từ {d.thresholds.excellent} Xuất sắc, từ{" "}
+                {d.thresholds.good} Tốt, từ {d.thresholds.pass} Đạt, dưới {d.thresholds.pass} Cần cải thiện.
               </p>
             </div>
             {d.latest && <Link href={`/reports?cycle=${d.latest.id}`}>Báo cáo kỳ →</Link>}
           </div>
-          {!d.ranking.length && <p className="hint">Chưa có kỳ nào đã đóng. Xếp hạng có sau khi Ban Điều phối đóng kỳ.</p>}
+          {!d.ranking.length && (
+            <p className="hint">Chưa có kỳ nào đã đóng. Xếp hạng có sau khi Ban Điều phối đóng kỳ.</p>
+          )}
           {[...byGroup.entries()].map(([g, rows]) => (
             <div key={g} style={{ marginBottom: 12 }}>
               <h4 style={{ margin: "6px 0" }}>{peerGroupLabel(g)}</h4>
@@ -95,7 +101,13 @@ export function SchoolDashboardView({ d, today }: { d: SchoolDashboard; today: s
                 <tbody>
                   {rows.map((r) => (
                     <tr key={r.unitId}>
-                      <td>{r.rank ? <span className={`rank-n${r.rank === 1 ? " top" : ""}`}>{r.rank}</span> : "-"}</td>
+                      <td>
+                        {r.rank ? (
+                          <span className={`rank-n${r.rank === 1 ? " top" : ""}`}>{r.rank}</span>
+                        ) : (
+                          "-"
+                        )}
+                      </td>
                       <td>
                         <b>{r.unitName}</b>
                       </td>
@@ -105,7 +117,13 @@ export function SchoolDashboardView({ d, today }: { d: SchoolDashboard; today: s
                       <td className="hide-m">
                         <ClassPill value={r.classification as Classification | null} />
                       </td>
-                      <td className="num hide-m muted">Chưa có</td>
+                      <td className="num hide-m">
+                        {r.forecast === null ? (
+                          <span className="muted small">Chưa đủ dữ liệu</span>
+                        ) : (
+                          `≈ ${fmtNum(r.forecast, 0)}`
+                        )}
+                      </td>
                       <td className="num">
                         {r.delta === null ? (
                           <span className="muted">-</span>
@@ -139,7 +157,9 @@ export function SchoolDashboardView({ d, today }: { d: SchoolDashboard; today: s
           <div className="card-head">
             <div>
               <h3>Xu hướng điểm toàn trường</h3>
-              <p className="hint">{d.trend.length} kỳ đã đóng gần nhất. Dự báo kỳ tới sẽ có ở phần Dự báo.</p>
+              <p className="hint">
+                {d.trend.length} kỳ đã đóng gần nhất. Chi tiết dự báo từng khu vực ở mục Dự báo.
+              </p>
             </div>
           </div>
           <TrendChart points={d.trend} label="Biểu đồ xu hướng điểm 5S toàn trường" />
@@ -148,6 +168,10 @@ export function SchoolDashboardView({ d, today }: { d: SchoolDashboard; today: s
               <i style={{ background: "var(--primary)" }} />
               Điểm thực tế
             </span>
+            <span>
+              <i style={{ background: "var(--amber)" }} />* Dự báo kỳ tới (tham khảo)
+            </span>
+            <Link href="/forecast">Xem dự báo →</Link>
           </div>
         </div>
         <div className="card">
@@ -158,10 +182,17 @@ export function SchoolDashboardView({ d, today }: { d: SchoolDashboard; today: s
             </div>
             <Link href="/corrective">Tất cả việc →</Link>
           </div>
-          {d.urgent.length ? d.urgent.map((t) => <TaskRow key={t.id} t={t} today={today} />) : <p className="hint">Không có việc gấp.</p>}
+          {d.urgent.length ? (
+            d.urgent.map((t) => <TaskRow key={t.id} t={t} today={today} />)
+          ) : (
+            <p className="hint">Không có việc gấp.</p>
+          )}
           <p className="small sep-top">
             Chờ duyệt: <Link href="/self-assessments">{d.queue.selfToReview} phiếu tự đánh giá</Link>,{" "}
-            <Link href="/corrective?view=waiting">{d.queue.correctiveToVerify} việc khắc phục chờ xác nhận</Link>.
+            <Link href="/corrective?view=waiting">
+              {d.queue.correctiveToVerify} việc khắc phục chờ xác nhận
+            </Link>
+            .
           </p>
         </div>
       </div>
@@ -184,6 +215,7 @@ export function SchoolDashboardView({ d, today }: { d: SchoolDashboard; today: s
                       {c.code}
                     </th>
                   ))}
+                  <th className="mono">Kỳ tới*</th>
                 </tr>
               </thead>
               <tbody>
@@ -195,6 +227,18 @@ export function SchoolDashboardView({ d, today }: { d: SchoolDashboard; today: s
                         {v === null ? "-" : fmtNum(v, 0)}
                       </td>
                     ))}
+                    <td
+                      className={`cell ${u.safetyOpen ? "heat-kem" : heatClass(u.forecast?.score ?? null, d.thresholds)}`}
+                      title={
+                        u.safetyOpen
+                          ? "Còn việc khắc phục an toàn chưa xong"
+                          : u.forecast
+                            ? `Khoảng ${fmtNum(u.forecast.low, 0)} đến ${fmtNum(u.forecast.high, 0)}`
+                            : "Chưa đủ dữ liệu"
+                      }
+                    >
+                      {u.forecast ? `${fmtNum(u.forecast.score, 0)}*` : "-"}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -202,6 +246,12 @@ export function SchoolDashboardView({ d, today }: { d: SchoolDashboard; today: s
           </div>
         ) : (
           <p className="hint">Chưa có kỳ nào đã đóng.</p>
+        )}
+        {d.heatmap.length > 0 && (
+          <p className="small muted">
+            * Dự báo kỳ tới, thông tin tham khảo. Ô đỏ ở cột dự báo: đơn vị còn việc khắc phục an toàn chưa
+            xong.
+          </p>
         )}
       </div>
 
@@ -216,13 +266,26 @@ export function SchoolDashboardView({ d, today }: { d: SchoolDashboard; today: s
           {d.highRisk.map((g) => (
             <div key={g.unitId} className={`risk-unit${g.emphasized ? " emph" : ""}`}>
               <b>{g.unitName}</b>
-              {g.emphasized && <span className="pill pill-kem" style={{ marginLeft: 8 }}>Nhiều khu vực rủi ro nhất</span>}
+              {g.emphasized && (
+                <span className="pill pill-kem" style={{ marginLeft: 8 }}>
+                  Nhiều khu vực rủi ro nhất
+                </span>
+              )}
               <ul className="small" style={{ paddingLeft: 18, margin: "6px 0 0" }}>
                 {g.areas.map((a) => (
                   <li key={a.areaId}>
-                    {a.areaName} ({a.typeName}): điểm kỳ trước {a.score === null ? "chưa có" : fmtNum(a.score)}
-                    {a.openSafety > 0 && <span className="pill pill-over" style={{ marginLeft: 6 }}>{a.openSafety} việc an toàn mở</span>}
-                    {a.overdue > 0 && <span className="pill pill-soon" style={{ marginLeft: 6 }}>{a.overdue} quá hạn</span>}
+                    {a.areaName} ({a.typeName}): điểm kỳ trước{" "}
+                    {a.score === null ? "chưa có" : fmtNum(a.score)}
+                    {a.openSafety > 0 && (
+                      <span className="pill pill-over" style={{ marginLeft: 6 }}>
+                        {a.openSafety} việc an toàn mở
+                      </span>
+                    )}
+                    {a.overdue > 0 && (
+                      <span className="pill pill-soon" style={{ marginLeft: 6 }}>
+                        {a.overdue} quá hạn
+                      </span>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -234,7 +297,9 @@ export function SchoolDashboardView({ d, today }: { d: SchoolDashboard; today: s
           <div className="card-head">
             <div>
               <h3>Chênh lệch tự đánh giá và kiểm tra</h3>
-              <p className="hint">{d.gapCycle ? d.gapCycle.name : ""}. Dương là đơn vị tự chấm cao hơn kiểm tra.</p>
+              <p className="hint">
+                {d.gapCycle ? d.gapCycle.name : ""}. Dương là đơn vị tự chấm cao hơn kiểm tra.
+              </p>
             </div>
             <Link href="/inspections/gaps">Chi tiết →</Link>
           </div>
@@ -280,6 +345,19 @@ export function SchoolDashboardView({ d, today }: { d: SchoolDashboard; today: s
           ) : (
             <p className="hint">Chưa có tiêu chí nào bị chấm thấp lặp lại.</p>
           )}
+          <h4 className="sep-top">Tiêu chí lỗi lặp nhiều kỳ liên tiếp</h4>
+          {d.topRepeat.length ? (
+            <ol className="small" style={{ paddingLeft: 18 }}>
+              {d.topRepeat.map((f) => (
+                <li key={f.code}>
+                  <span className="mono">{f.code}</span> {f.content}: {f.areas} khu vực, dài nhất {f.maxRun}{" "}
+                  kỳ liên tiếp
+                </li>
+              ))}
+            </ol>
+          ) : (
+            <p className="hint">Chưa có tiêu chí nào bị chấm thấp ở 2 kỳ liên tiếp.</p>
+          )}
         </div>
       </div>
       {d.current && (
@@ -288,8 +366,9 @@ export function SchoolDashboardView({ d, today }: { d: SchoolDashboard; today: s
         </p>
       )}
       <p className="foot-note">
-        Quy trình chuẩn: đơn vị tự đánh giá, Ban Điều phối duyệt và kiểm tra độc lập, hệ thống sinh yêu cầu khắc phục có hạn, đơn vị gửi ảnh sau, Ban
-        Điều phối xác nhận hoàn thành. Mọi điểm trừ đều gắn ảnh minh chứng và lưu vết người chấm.
+        Quy trình chuẩn: đơn vị tự đánh giá, Ban Điều phối duyệt và kiểm tra độc lập, hệ thống sinh yêu cầu
+        khắc phục có hạn, đơn vị gửi ảnh sau, Ban Điều phối xác nhận hoàn thành. Mọi điểm trừ đều gắn ảnh minh
+        chứng và lưu vết người chấm.
       </p>
     </>
   );

@@ -17,7 +17,7 @@
 | P08 | Dashboard, đóng kỳ, báo cáo | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P09 | Hướng dẫn, thông báo | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P10 | Đào tạo nội bộ | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
-| P11 | Dự báo | ☐ | | |
+| P11 | Dự báo | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P12 | Hoàn thiện, triển khai | ☐ | | |
 
 Trạng thái dùng: ☐ Chưa làm / ◐ Đang làm / ☑ Hoàn thành / ⚠ Hoàn thành có tồn.
@@ -25,6 +25,28 @@ Trạng thái dùng: ☐ Chưa làm / ◐ Đang làm / ☑ Hoàn thành / ⚠ Ho
 ---
 
 ## Nhật ký giai đoạn (thêm mới lên trên)
+
+### P11 - Dự báo, lỗi lặp, cảnh báo tụt điểm - 2026-12-14
+**Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)
+**Đã làm:**
+- Bảng `forecasts` (khu vực và đơn vị, theo tổng và từng chữ S, kèm khoảng tin cậy, đầu vào lưu `inputs_json`) và `risk_criteria`.
+- `Forecaster` và `RuleBasedForecaster` (`rule_v1`): hồi quy tối đa 3 kỳ, khoảng tin cậy max(min_ci, k × độ lệch), cắt trong 0..100; tham số đọc từ cài đặt `forecast`.
+- Đóng kỳ (sự kiện `CycleClosed`): cảnh báo `score_drop` theo khu vực (tổng giảm 2 kỳ liên tiếp hoặc giảm mạnh hơn `score_drop_points`; nhóm S giảm 2 kỳ liên tiếp kể cả khi tổng ≥ 75), ghi `risk_criteria`, tính lại dự báo. Job `forecast` (02:00) tính lại, chạy nhiều lần không nhân bản.
+- Màn hình **Dự báo** theo bản demo (thẻ khu vực có mức nguy cơ, biểu đồ dự báo có dải tin cậy, dự báo từng chữ S, tiêu chí lỗi lặp). Trang chủ đơn vị: dự báo kỳ tới kèm khoảng, cột dự báo từng khu vực, 3 tiêu chí nguy cơ lỗi lặp kèm ảnh và gợi ý, so sánh kỳ trước và cùng giai đoạn học kỳ trước. Trang chủ toàn trường: cột dự báo trong xếp hạng, cột "Kỳ tới*" trên bản đồ nhiệt (đỏ khi còn việc an toàn mở), top 10 lỗi lặp.
+- Danh sách khắc phục xếp lỗi lặp lên đầu, nhãn "Lỗi lặp".
+- Dữ liệu mẫu: xưởng Khoa Nhiệt bị chấm 1 ở S22, S33 trong 3 kỳ lịch sử gần nhất để có lỗi lặp chạy thử.
+- Hướng dẫn: `docs/user-guide/du-bao.md`.
+**File chính:** `src/server/domain/forecast/*`, `src/server/services/forecast.ts`, `src/server/db/schema/forecast.ts`, `src/app/(app)/forecast/page.tsx`, `src/components/dashboard/*`, `src/server/services/corrective.ts`.
+**Migration mới:** `0017_forecast.sql`.
+**Test:** 167 pass / 0 fail. Mới: 12 test thuật toán (82, 78, 74 dự báo 70, khoảng 66 đến 74; 2 kỳ; dưới 2 kỳ; dữ liệu phẳng; cửa sổ; cắt biên; nhiễu); tích hợp: S3 tụt 2 kỳ có cảnh báo dù tổng ≥ 75 và không trùng khi chạy lại, khu vực 1 kỳ chưa có dự báo, phạm vi xem (đơn vị chỉ thấy mình, kiểm tra viên 403), dữ liệu mẫu 6 kỳ có dự báo và job idempotent. `pnpm db:reset`, `lint`, `typecheck`, `build`: qua. Chạy `next start`: Ban Điều phối, trưởng đơn vị, thành viên mở được Dự báo; kiểm tra viên 403.
+**Quyết định kỹ thuật đã đưa ra:**
+- Cảnh báo tụt điểm sinh ở cấp khu vực (điểm chính thức tính theo khu vực), không sinh thêm ở cấp đơn vị để tránh trùng.
+- `forecasts` thêm cột `peer_group` để dự báo đơn vị theo từng nhóm so sánh như bảng xếp hạng; `cycle_id` (kỳ đích) để trống khi chưa có kỳ đang mở.
+- `risk_criteria` gắn với kỳ đã đóng gần nhất (dữ liệu chính thức), không phải kỳ đang mở như bảng job trong docs/07; việc khắc phục ở kỳ đang mở được coi là lỗi lặp nếu khớp kỳ đã đóng ngay trước.
+- Lỗi lặp xếp đầu danh sách khắc phục, đứng trước cả việc an toàn, theo đúng docs/07 mục 4.
+- Phase 2 (mô hình học máy khi đủ `ml_min_periods` kỳ) chưa làm; `forecasterFor` luôn trả bản quy tắc.
+**Còn tồn:** Kiểm tra giao diện 375px bằng trình duyệt tự động làm ở P12.
+**Cần chủ dự án quyết:** tham số `forecast` và `score_drop_points` thực tế (hiện để mặc định theo docs/07).
 
 ### P10 - Đào tạo nội bộ - 2026-12-14
 **Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)

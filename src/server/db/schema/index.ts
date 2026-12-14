@@ -11,3 +11,4 @@ export * from "./red-tags";
 export * from "./results";
 export * from "./guides";
 export * from "./training";
+export * from "./forecast";

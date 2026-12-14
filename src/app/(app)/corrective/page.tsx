@@ -130,6 +130,12 @@ export default async function CorrectivePage({ searchParams }: { searchParams: S
                     )}
                     {r.severity === "procurement" && ` · ${severityLabels.procurement}`}
                     {r.returnCount > 0 && ` · Làm lại ${r.returnCount} lần`}
+                    {r.isRepeat && (
+                      <>
+                        {" "}
+                        · <span className="risk risk-high">Lỗi lặp</span>
+                      </>
+                    )}
                   </p>
                   {(r.beforeId || r.afterId) && (
                     <div className="sa-photos" style={{ marginTop: 6 }}>

@@ -90,3 +90,6 @@ export const trainingAudienceEnum = pgEnum("training_audience", ["all_staff", "u
 /** Trạng thái học: overdue do job hằng đêm gắn khi quá due_on mà chưa hoàn thành. */
 export const trainingStatusEnum = pgEnum("training_status", ["assigned", "in_progress", "completed", "overdue"]);
 export const courseMaterialTypeEnum = pgEnum("course_material_type", ["document", "video", "image", "link"]);
+
+/** P11: phạm vi dự báo (docs/03 mục 8). */
+export const forecastScopeEnum = pgEnum("forecast_scope", ["area", "unit"]);

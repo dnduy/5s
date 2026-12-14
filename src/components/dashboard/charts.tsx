@@ -10,7 +10,15 @@ export interface TrendPoint {
 }
 
 /** Đường xu hướng qua các kỳ; điểm dự báo (P11) vẽ nét đứt màu vàng nếu có. */
-export function TrendChart({ points, forecast, label }: { points: TrendPoint[]; forecast?: number | null; label: string }) {
+export function TrendChart({
+  points,
+  forecast,
+  label,
+}: {
+  points: TrendPoint[];
+  forecast?: number | null;
+  label: string;
+}) {
   const W = 340;
   const H = 190;
   const left = 34;
@@ -25,7 +33,9 @@ export function TrendChart({ points, forecast, label }: { points: TrendPoint[]; 
   const n = points.length + (forecast != null ? 1 : 0);
   const x = (i: number) => (n <= 1 ? (left + right) / 2 : left + 16 + (i * (right - left - 24)) / (n - 1));
   const y = (v: number) => bottom - ((v - lo) / Math.max(1, hi - lo)) * (bottom - top);
-  const pts = points.map((p, i) => (p.score === null ? null : { x: x(i), y: y(p.score), v: p.score, code: p.code }));
+  const pts = points.map((p, i) =>
+    p.score === null ? null : { x: x(i), y: y(p.score), v: p.score, code: p.code },
+  );
   const path = pts
     .filter((p): p is NonNullable<typeof p> => p !== null)
     .map((p, i) => `${i ? "L" : "M"}${p.x.toFixed(1)} ${p.y.toFixed(1)}`)
@@ -45,9 +55,22 @@ export function TrendChart({ points, forecast, label }: { points: TrendPoint[]; 
       <path d={path} fill="none" stroke="var(--primary)" strokeWidth="2.6" strokeLinecap="round" />
       {forecast != null && last && (
         <>
-          <path d={`M${last.x} ${last.y} L${x(n - 1)} ${y(forecast)}`} fill="none" stroke="var(--amber)" strokeWidth="2.6" strokeDasharray="5 4" />
+          <path
+            d={`M${last.x} ${last.y} L${x(n - 1)} ${y(forecast)}`}
+            fill="none"
+            stroke="var(--amber)"
+            strokeWidth="2.6"
+            strokeDasharray="5 4"
+          />
           <circle cx={x(n - 1)} cy={y(forecast)} r="3.6" fill="var(--amber)" />
-          <text x={x(n - 1)} y={y(forecast) - 12} fontSize="10" fontWeight="700" fill="var(--amber)" textAnchor="middle">
+          <text
+            x={x(n - 1)}
+            y={y(forecast) - 12}
+            fontSize="10"
+            fontWeight="700"
+            fill="var(--amber)"
+            textAnchor="middle"
+          >
             {fmtNum(forecast)}
           </text>
         </>
@@ -68,6 +91,106 @@ export function TrendChart({ points, forecast, label }: { points: TrendPoint[]; 
           {shortCode(p.code)}
         </text>
       ))}
+    </svg>
+  );
+}
+
+/**
+ * Biểu đồ dự báo một khu vực (theo bản demo): điểm thực tế, điểm dự báo nét đứt, dải khoảng tin cậy
+ * và đường ngưỡng Đạt, Tốt. Dự báo chỉ để tham khảo.
+ */
+export function ForecastChart({
+  points,
+  forecast,
+  thresholds,
+  label,
+}: {
+  points: { code: string; score: number }[];
+  forecast: { score: number; low: number; high: number };
+  thresholds: { good: number; pass: number };
+  label: string;
+}) {
+  const W = 340;
+  const H = 200;
+  const left = 34;
+  const right = 330;
+  const top = 16;
+  const bottom = 162;
+  const vals = [...points.map((p) => p.score), forecast.low, forecast.high, thresholds.pass];
+  const lo = Math.max(0, Math.floor((Math.min(...vals) - 5) / 5) * 5);
+  const hi = Math.min(100, Math.ceil((Math.max(...vals, thresholds.good) + 5) / 5) * 5);
+  const n = points.length + 1;
+  const x = (i: number) => left + 12 + (i * (right - left - 20)) / Math.max(1, n - 1);
+  const y = (v: number) => bottom - ((v - lo) / Math.max(1, hi - lo)) * (bottom - top);
+  const last = points.at(-1);
+  const fx = x(n - 1);
+  const path = points.map((p, i) => `${i ? "L" : "M"}${x(i).toFixed(1)} ${y(p.score).toFixed(1)}`).join(" ");
+  return (
+    <svg viewBox={`0 0 ${W} ${H}`} width="100%" role="img" aria-label={label}>
+      <line x1={left} y1={top} x2={left} y2={bottom} stroke="var(--line)" />
+      <line x1={left} y1={bottom} x2={right} y2={bottom} stroke="var(--line)" />
+      {[
+        { v: thresholds.pass, t: `Ngưỡng Đạt = ${thresholds.pass}`, c: "var(--red)" },
+        { v: thresholds.good, t: `Ngưỡng Tốt = ${thresholds.good}`, c: "var(--faint)" },
+      ].map((l) =>
+        l.v >= lo && l.v <= hi ? (
+          <g key={l.t}>
+            <line
+              x1={left}
+              y1={y(l.v)}
+              x2={right}
+              y2={y(l.v)}
+              stroke={l.c}
+              strokeDasharray="3 4"
+              opacity=".65"
+            />
+            <text x={right - 2} y={y(l.v) - 5} textAnchor="end" fontSize="9.5" fill={l.c} fontWeight="700">
+              {l.t}
+            </text>
+          </g>
+        ) : null,
+      )}
+      {last && (
+        <path
+          d={`M${x(n - 2)} ${y(last.score)} L${fx} ${y(forecast.high)} L${fx} ${y(forecast.low)} Z`}
+          fill="var(--amber)"
+          opacity=".16"
+        />
+      )}
+      <path d={path} fill="none" stroke="var(--primary)" strokeWidth="2.6" strokeLinecap="round" />
+      {last && (
+        <path
+          d={`M${x(n - 2)} ${y(last.score)} L${fx} ${y(forecast.score)}`}
+          fill="none"
+          stroke="var(--amber)"
+          strokeWidth="2.6"
+          strokeDasharray="5 4"
+        />
+      )}
+      <line
+        x1={fx}
+        y1={y(forecast.high)}
+        x2={fx}
+        y2={y(forecast.low)}
+        stroke="var(--amber)"
+        strokeWidth="1.5"
+      />
+      <g fill="var(--primary)">
+        {points.map((p, i) => (
+          <circle key={i} cx={x(i)} cy={y(p.score)} r="3.6" />
+        ))}
+      </g>
+      <circle cx={fx} cy={y(forecast.score)} r="3.6" fill="var(--amber)" />
+      <g fontSize="9.5" fill="var(--muted)" textAnchor="middle">
+        {points.map((p, i) => (
+          <text key={p.code} x={x(i)} y={178}>
+            {shortCode(p.code)}: {fmtNum(p.score, 0)}
+          </text>
+        ))}
+        <text x={fx} y={178} fill="var(--amber)" fontWeight="700">
+          Kỳ tới*: {fmtNum(forecast.score, 0)}
+        </text>
+      </g>
     </svg>
   );
 }

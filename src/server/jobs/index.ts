@@ -4,6 +4,8 @@ import { isSweepCursor, runAlertSweep } from "./alert-sweep";
 import { runDeadlineReminders } from "./deadline-reminders";
 import { registerJob } from "./runner";
 import { runWeeklyReport } from "./weekly-report";
+import { db } from "@/server/db";
+import { runForecastJob } from "@/server/services/forecast";
 
 registerJob("alerts", async (ctx) => {
   const r = await runAlertSweep(ctx.runDate, {
@@ -13,6 +15,12 @@ registerJob("alerts", async (ctx) => {
   if (r.done) await runDeadlineReminders(ctx.runDate);
   await dispatchPendingEmails();
   return { processed: r.processed, done: r.done, cursor: r.done ? undefined : r.cursor };
+});
+
+// docs/07 mục 4: 02:00 hằng ngày. Một transaction: dự báo cũ được thay trọn vẹn hoặc giữ nguyên.
+registerJob("forecast", async () => {
+  const r = await db.transaction((tx) => runForecastJob(tx));
+  return { processed: r.processed, done: true };
 });
 
 registerJob("weekly-report", async (ctx) => {

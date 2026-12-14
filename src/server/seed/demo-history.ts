@@ -55,11 +55,15 @@ export async function seedDemoHistory(
   beforeISO = addDaysISO(todayVN(), -14),
 ): Promise<boolean> {
   if (!ids.coordinator || !ids.auditor) return false;
-  if (await conn.query.cycles.findFirst({ where: like(cycles.code, `${DEMO_HISTORY_PREFIX}%`) })) return false;
+  if (await conn.query.cycles.findFirst({ where: like(cycles.code, `${DEMO_HISTORY_PREFIX}%`) }))
+    return false;
   const coord = await loadActor(conn, ids.coordinator);
   if (!coord) return false;
   const thresholds = await readSetting("classification_thresholds", conn);
-  const unitRows = await conn.selectDistinct({ id: areas.unitId }).from(areas).where(eq(areas.isActive, true));
+  const unitRows = await conn
+    .selectDistinct({ id: areas.unitId })
+    .from(areas)
+    .where(eq(areas.isActive, true));
 
   for (let k = 0; k < HISTORY; k++) {
     const endsOn = addDaysISO(beforeISO, -1 - (HISTORY - 1 - k) * 30);
@@ -87,28 +91,70 @@ export async function seedDemoHistory(
     const sets = await conn
       .select({ id: criteriaSets.id, areaTypeId: criteriaSets.areaTypeId })
       .from(criteriaSets)
-      .where(and(eq(criteriaSets.versionLabel, DEMO_CRITERIA_VERSION), inArray(criteriaSets.areaTypeId, types.map((t) => t.id))));
+      .where(
+        and(
+          eq(criteriaSets.versionLabel, DEMO_CRITERIA_VERSION),
+          inArray(
+            criteriaSets.areaTypeId,
+            types.map((t) => t.id),
+          ),
+        ),
+      );
     if (!sets.length) return false;
-    await conn.insert(cycleCriteriaSets).values(sets.map((s) => ({ cycleId: cycle!.id, areaTypeId: s.areaTypeId, criteriaSetId: s.id })));
+    await conn
+      .insert(cycleCriteriaSets)
+      .values(sets.map((s) => ({ cycleId: cycle!.id, areaTypeId: s.areaTypeId, criteriaSetId: s.id })));
     const crit = await conn
-      .select({ id: criteria.id, setId: criteria.criteriaSetId, code: criteria.code, group: criteria.group, weight: criteria.weight, maxScore: criteria.maxScore })
+      .select({
+        id: criteria.id,
+        setId: criteria.criteriaSetId,
+        code: criteria.code,
+        group: criteria.group,
+        weight: criteria.weight,
+        maxScore: criteria.maxScore,
+      })
       .from(criteria)
-      .where(inArray(criteria.criteriaSetId, sets.map((s) => s.id)))
+      .where(
+        inArray(
+          criteria.criteriaSetId,
+          sets.map((s) => s.id),
+        ),
+      )
       .orderBy(asc(criteria.sortOrder));
 
     const [round] = await conn
       .insert(inspectionRounds)
-      .values({ cycleId: cycle!.id, type: "periodic", name: `${DEMO_PREFIX} Kiểm tra định kỳ tháng ${ym}`, plannedOn: addDaysISO(endsOn, -5), createdBy: coord.id, isDemo: true })
+      .values({
+        cycleId: cycle!.id,
+        type: "periodic",
+        name: `${DEMO_PREFIX} Kiểm tra định kỳ tháng ${ym}`,
+        plannedOn: addDaysISO(endsOn, -5),
+        createdBy: coord.id,
+        isDemo: true,
+      })
       .returning();
 
     const areaList = await cycleAreas(conn, cycle!.id);
     const setOf = new Map(
-      (await conn.select({ areaTypeId: cycleCriteriaSets.areaTypeId, setId: cycleCriteriaSets.criteriaSetId }).from(cycleCriteriaSets).where(eq(cycleCriteriaSets.cycleId, cycle!.id))).map(
-        (r) => [r.areaTypeId, r.setId],
-      ),
+      (
+        await conn
+          .select({ areaTypeId: cycleCriteriaSets.areaTypeId, setId: cycleCriteriaSets.criteriaSetId })
+          .from(cycleCriteriaSets)
+          .where(eq(cycleCriteriaSets.cycleId, cycle!.id))
+      ).map((r) => [r.areaTypeId, r.setId]),
     );
     const areaTypeOf = new Map(
-      (await conn.select({ id: areas.id, areaTypeId: areas.areaTypeId }).from(areas).where(inArray(areas.id, areaList.map((a) => a.areaId)))).map((a) => [a.id, a.areaTypeId]),
+      (
+        await conn
+          .select({ id: areas.id, areaTypeId: areas.areaTypeId })
+          .from(areas)
+          .where(
+            inArray(
+              areas.id,
+              areaList.map((a) => a.areaId),
+            ),
+          )
+      ).map((a) => [a.id, a.areaTypeId]),
     );
 
     for (const a of areaList) {
@@ -117,9 +163,37 @@ export async function seedDemoHistory(
       const items = crit.filter((c) => c.setId === setId);
       const t = target(a.unitName, a.areaCode, a.peerGroup, k);
       const write = async (kind: "self" | "inspection", shift: number) => {
-        const scored = items.map((c) => ({ c, score: itemScore(t + shift, `${kind}|${a.areaCode}|${c.code}|${k}`) }));
+        // Lỗi lặp mẫu (docs/07 mục 4): xưởng Khoa Nhiệt bị chấm 1 ở cùng hai tiêu chí S22, S33 trong 3 kỳ gần nhất (khớp việc khắc phục mẫu P06).
+        const repeat =
+          kind === "inspection" &&
+          a.areaCode.startsWith("K-NHIET-") &&
+          a.peerGroup === "workshop" &&
+          k >= HISTORY - 3;
+        const repeatIds = new Set(
+          repeat
+            ? (["S22", "S33"] as const)
+                .map(
+                  (code) =>
+                    (items.find((c) => c.code === code) ?? items.find((c) => c.group === code.slice(0, 2)))
+                      ?.id,
+                )
+                .filter(Boolean)
+            : [],
+        );
+        const scored = items.map((c) => ({
+          c,
+          score: repeatIds.has(c.id)
+            ? (1 as ItemValue)
+            : itemScore(t + shift, `${kind}|${a.areaCode}|${c.code}|${k}`),
+        }));
         const score = calculateScore(
-          scored.map((x) => ({ score: x.score, isNotApplicable: false, weight: x.c.weight, maxScore: x.c.maxScore, group: x.c.group as FiveS })),
+          scored.map((x) => ({
+            score: x.score,
+            isNotApplicable: false,
+            weight: x.c.weight,
+            maxScore: x.c.maxScore,
+            group: x.c.group as FiveS,
+          })),
         );
         const at = new Date(`${addDaysISO(endsOn, kind === "self" ? -8 : -3)}T09:00:00+07:00`);
         const [row] = await conn
@@ -145,6 +219,9 @@ export async function seedDemoHistory(
             score: x.score,
             note: x.score <= 2 ? `${DEMO_PREFIX} Chưa đạt yêu cầu` : null,
             rootCause: x.score === 1 ? `${DEMO_PREFIX} Chưa duy trì thường xuyên` : null,
+            proposedAction: repeatIds.has(x.c.id)
+              ? `${DEMO_PREFIX} Giao người phụ trách cố định, kiểm tra cuối mỗi ca`
+              : null,
           })),
         );
         // Dòng chấm bị khóa khi phiếu đã nộp hoặc công bố (BR-10, BR-13), nên chốt trạng thái sau cùng.
@@ -159,7 +236,8 @@ export async function seedDemoHistory(
       };
       await write("self", 3);
       // Kiểm tra định kỳ: xưởng, phòng thí nghiệm và văn phòng; đơn vị thường tự chấm cao hơn kiểm tra.
-      if (a.peerGroup === "workshop" || a.peerGroup === "lab" || a.peerGroup === "office") await write("inspection", -2);
+      if (a.peerGroup === "workshop" || a.peerGroup === "lab" || a.peerGroup === "office")
+        await write("inspection", -2);
     }
     await closeCycle(conn, coord, cycle!.id, { confirmCode: code }, addDaysISO(endsOn, 1));
   }
