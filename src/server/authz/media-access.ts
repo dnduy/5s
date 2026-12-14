@@ -1,6 +1,6 @@
 import { and, eq, notInArray } from "drizzle-orm";
 import { db, type DbOrTx } from "@/server/db";
-import { areas, assessmentItemMedia, assessmentItems, assessments } from "@/server/db/schema";
+import { areas, assessmentItemMedia, assessmentItems, assessments, correctiveActionMedia, correctiveActions } from "@/server/db/schema";
 import type { Actor } from "./actor";
 import { orgViewScope, scopeOf } from "./authorize";
 
@@ -19,6 +19,7 @@ interface MediaRow {
  * - người có phạm vi toàn trường (Ban Điều phối, Lãnh đạo, Quản trị);
  * - người có quyền xem theo đơn vị, khi khu vực thuộc đơn vị của mình.
  * - người được giao chấm kiểm tra khu vực đó (P05); ảnh phiếu kiểm tra chưa công bố không hiện cho đơn vị.
+ * - người được giao phúc tra: chỉ ảnh trước/sau của việc khắc phục được giao (P06).
  */
 export async function canViewMedia(actor: ActorLike | null, m: MediaRow, conn: DbOrTx = db): Promise<boolean> {
   if (!actor) return false;
@@ -33,10 +34,20 @@ export async function canViewMedia(actor: ActorLike | null, m: MediaRow, conn: D
     columns: { id: true },
   });
   if (assigned) return true;
+  if (m.id) {
+    // Người phúc tra chỉ xem ảnh trước/sau của chính việc khắc phục được giao, không xem ảnh khác của khu vực.
+    const [verifier] = await conn
+      .select({ id: correctiveActions.id })
+      .from(correctiveActionMedia)
+      .innerJoin(correctiveActions, eq(correctiveActions.id, correctiveActionMedia.correctiveActionId))
+      .where(and(eq(correctiveActionMedia.mediaId, m.id), eq(correctiveActions.verifierUserId, actor.id)))
+      .limit(1);
+    if (verifier) return true;
+  }
   if (!actor.unitId) return false;
   const unitScoped =
     orgViewScope(actor) === "unit" ||
-    (["self_assessment.edit", "self_assessment.submit", "self_assessment.confirm", "dashboard.unit"] as const).some(
+    (["self_assessment.edit", "self_assessment.submit", "self_assessment.confirm", "dashboard.unit", "corrective.update"] as const).some(
       (p) => scopeOf(actor, p) === "unit",
     );
   if (!unitScoped) return false;

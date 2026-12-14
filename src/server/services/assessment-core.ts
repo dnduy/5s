@@ -1,4 +1,4 @@
-import { asc, eq, inArray } from "drizzle-orm";
+import { asc, eq, inArray, sql } from "drizzle-orm";
 import type { FiveS } from "@/lib/labels";
 import type { DbOrTx } from "@/server/db";
 import { assessmentItemMedia, assessmentItems, criteria } from "@/server/db/schema";
@@ -26,7 +26,9 @@ export async function itemRows(conn: DbOrTx, assessmentId: string) {
       evidenceNote: criteria.evidenceNote,
       weight: criteria.weight,
       maxScore: criteria.maxScore,
-      severity: criteria.defaultSeverity,
+      defaultSeverity: criteria.defaultSeverity,
+      /** Mức độ hiệu lực: người chấm đổi (BR-19) hoặc theo tiêu chí. */
+      severity: sql<"safety" | "housekeeping" | "procurement">`coalesce(${assessmentItems.severity}, ${criteria.defaultSeverity})`,
       comparesPrevious: criteria.comparesPrevious,
       samplePassId: criteria.samplePassMediaId,
       sampleFailId: criteria.sampleFailMediaId,

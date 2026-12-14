@@ -12,7 +12,7 @@
 | P03 | Chu kỳ, kế hoạch | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P04 | Engine điểm, tự đánh giá | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P05 | Kiểm tra, kiểm tra chéo | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
-| P06 | Khắc phục, phúc tra, cảnh báo lõi | ☐ | | |
+| P06 | Khắc phục, phúc tra, cảnh báo lõi | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P07 | Thẻ đỏ | ☐ | | |
 | P08 | Dashboard, đóng kỳ, báo cáo | ☐ | | |
 | P09 | Hướng dẫn, thông báo | ☐ | | |
@@ -25,6 +25,33 @@ Trạng thái dùng: ☐ Chưa làm / ◐ Đang làm / ☑ Hoàn thành / ⚠ Ho
 ---
 
 ## Nhật ký giai đoạn (thêm mới lên trên)
+
+### P06 - Việc khắc phục, phúc tra, cảnh báo lõi - 2026-12-14
+**Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)
+**Đã làm:**
+- Bảng `corrective_actions` (mã `KP-{kỳ}-{số}` từ sequence, index duy nhất một việc đang mở cho mỗi khu vực + tiêu chí + kỳ, CHECK người đóng khác người phụ trách, CHECK hạn bắt buộc trừ việc mua sắm), `corrective_action_updates`, `corrective_action_media` (ảnh trước/sau); `alerts` (khóa chống trùng `dedupe_key`), `alert_recipients` (Đã đọc), `notification_preferences`. `assessment_items.severity` cho phép người chấm đổi mức độ.
+- Trigger DB `corrective_close_guard`: người thuộc đơn vị thực hiện không đóng được việc (lớp hai của BR-21), việc đã đóng không mở lại.
+- Domain thuần: `deadline-resolver` (BR-19), `corrective-state` (BR-20), `escalation-rules` (BR-27: nhắc D−3, cảnh báo D, leo thang D+3/D+7, báo cáo tuần).
+- Sinh việc (BR-18) qua sự kiện `SelfAssessmentApproved` và `InspectionPublished`: chép ảnh trước, mô tả gồm nhận xét, nguyên nhân, đề xuất; lần chấm lặp lại ghi "Lặp lại" thay vì tạo việc mới; báo đầu mối, trưởng đơn vị, người phụ trách; việc mua sắm báo Ban Điều phối chờ duyệt hạn.
+- Đơn vị: ghi tiến độ, ảnh sau (tối đa 6), gửi đề nghị xác nhận (bắt buộc ảnh sau). Ban Điều phối: duyệt/gia hạn việc mua sắm, giao kiểm tra viên phúc tra, xác nhận Đạt với ngày hoàn thành thực tế (BR-36), yêu cầu làm lại có phần chưa đạt và hạn mới (BR-22). Tách quyền đóng việc (BR-23) dùng chung `duty-segregation.ts`.
+- Cảnh báo: tiêu chí an toàn bị 1 điểm báo ngay (BR-29.5); job `alerts` quét theo lô có con trỏ (resolve → khắc phục quá hạn → chậm nộp tự đánh giá → người chấm chưa qua đào tạo), quét lại không trùng (BR-30); job `weekly-report`; email gửi sau commit qua Resend nếu có cấu hình, mỗi người tự tắt được; giao diện Zalo để sẵn (bản rỗng).
+- Màn hình theo bản demo: **Khắc phục** (tab Đang mở, Quá hạn, Đang khắc phục, Chờ xác nhận, Chờ duyệt hạn, Đã đóng; lọc mức độ, đơn vị, khu vực, kỳ; thẻ việc có đếm ngày và ảnh trước/sau), chi tiết việc (ảnh trước/sau cạnh nhau, diễn biến, các form theo quyền), **Cảnh báo** (3 mức, Đã đọc, xem toàn trường, bảng quy tắc, bật tắt email). Huy hiệu số việc và số cảnh báo chưa đọc trên menu.
+- Quyền xem ảnh: người phúc tra được giao chỉ xem ảnh trước/sau của việc đó.
+- Dữ liệu mẫu: xưởng Khoa Nhiệt bị chấm thấp, sinh 7 việc ở đủ trạng thái (mới, đang làm, quá hạn 2 và 8 ngày, chờ xác nhận, làm lại, đã đóng) và chạy quét cảnh báo ngày hôm nay.
+- Hướng dẫn: `docs/user-guide/khac-phuc-canh-bao.md`. Lệnh chạy job tay: `pnpm job alerts --date=YYYY-MM-DD`.
+**File chính:** `src/server/db/schema/{corrective,alerts}.ts`, `src/server/domain/{corrective,alerts}/*`, `src/server/services/{corrective,alerts}.ts`, `src/server/jobs/{alert-sweep,weekly-report}.ts`, `src/server/notify/{email,zalo}.ts`, `src/server/events/handlers.ts`, `src/app/(app)/{corrective,alerts}/**`, `src/server/seed/demo-corrective.ts`.
+**Migration mới:** `0010_corrective_alerts.sql`, `0011_corrective_close_guard.sql`.
+**Test:** 124 pass / 0 fail. Mới: 11 test domain (hạn theo mức độ, chuyển trạng thái, leo thang trên ngày mô phỏng, khóa chống trùng); 9 test tích hợp: sinh việc từ kiểm tra và tự đánh giá, không trùng khi lặp lại; đổi mức độ sang an toàn còn 3 ngày; việc mua sắm chờ duyệt hạn; gửi xác nhận thiếu ảnh sau bị chặn; đơn vị và người thuộc đơn vị (có vai trò Ban Điều phối) không đóng được, trigger DB chặn; người chấm hoặc người duyệt kỳ này không phúc tra; làm lại tăng số lần trả; quét D−3, D, D+3 hai lần, D+7 đúng người nhận và không trùng; Đã đọc chỉ cho người nhận; cảnh báo an toàn tức thời; email bỏ qua người đã tắt và không gửi lại; người phúc tra chỉ xem ảnh của việc được giao. `pnpm db:reset`, `lint`, `typecheck`, `build`: qua. Chạy `next start` với tài khoản mẫu: Ban Điều phối, đầu mối, lãnh đạo, thành viên mở được Khắc phục và Cảnh báo; kiểm tra viên chưa được giao bị 404 ở chi tiết việc; quản trị bị 403 ở Khắc phục.
+**Quyết định kỹ thuật đã đưa ra:**
+- "Quá hạn" là cờ tính từ hạn, không phải trạng thái lưu trong DB.
+- Ban Điều phối giao người phúc tra (kiểm tra viên có chứng nhận ngoài đơn vị); không giao thì Ban Điều phối tự phúc tra.
+- Chỉ đầu mối và trưởng đơn vị (quyền `corrective.update`) cập nhật tiến độ, theo ma trận docs/05; thành viên chỉ xem.
+- Ô đổi mức độ chỉ hiện khi tiêu chí bị 1 điểm (đúng ngưỡng sinh việc).
+- Cảnh báo "người chấm chưa qua đào tạo" dựa trên `auditor_certified_at` cho tới khi có module đào tạo (P10).
+- Khóa chống trùng cảnh báo = loại : đối tượng : mức : hạn, nên gia hạn hoặc làm lại sẽ cảnh báo lại theo hạn mới.
+- Email gửi sau khi transaction commit (không chặn thao tác); bật tắt email ở trang Cảnh báo.
+**Còn tồn:** chưa gửi thật qua Zalo (chưa có tài khoản OA, đã để sẵn giao diện).
+**Cần chủ dự án quyết:** không có mục mới.
 
 ### P05 - Kiểm tra định kỳ, đột xuất, kiểm tra chéo - 2026-12-14
 **Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)

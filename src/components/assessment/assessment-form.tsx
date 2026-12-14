@@ -25,6 +25,7 @@ export interface FormItem {
   weight: number;
   maxScore: number;
   severity: "safety" | "housekeeping" | "procurement";
+  defaultSeverity: "safety" | "housekeeping" | "procurement";
   naAuto: boolean;
   samplePassId: string | null;
   sampleFailId: string | null;
@@ -38,7 +39,15 @@ export interface FormItem {
   compare?: { selfScore: number | null; selfNa: boolean; largeGap: boolean };
 }
 
-type Patch = { score?: ItemValue | null; na?: boolean; note?: string | null; rootCause?: string | null; proposedAction?: string | null };
+type Severity = "safety" | "housekeeping" | "procurement";
+type Patch = {
+  score?: ItemValue | null;
+  na?: boolean;
+  note?: string | null;
+  rootCause?: string | null;
+  proposedAction?: string | null;
+  severity?: Severity | null;
+};
 
 /** Các thao tác server mà phiếu dùng; truyền từ trang để dùng lại cho phiếu kiểm tra (P05). */
 export interface AssessmentActions {
@@ -413,6 +422,22 @@ export function AssessmentForm(props: {
                       onChange={(e) => queue(it.id, { proposedAction: e.target.value })}
                     />
                   </label>
+                  <label className="field">
+                    <span className="lbl">Mức độ khắc phục</span>
+                    <select
+                      className="input"
+                      value={it.severity}
+                      disabled={!editable}
+                      onChange={(e) => {
+                        const v = e.target.value as Severity;
+                        queue(it.id, { severity: v === it.defaultSeverity ? null : v }, true);
+                      }}
+                    >
+                      <option value="safety">An toàn (hạn ngắn, cảnh báo ngay)</option>
+                      <option value="housekeeping">Sắp xếp, vệ sinh</option>
+                      <option value="procurement">Cần mua sắm, sửa chữa (chờ duyệt hạn)</option>
+                    </select>
+                  </label>
                 </div>
               )}
 
@@ -579,5 +604,6 @@ function applyPatch(it: FormItem, p: Patch): FormItem {
   if (p.note !== undefined) n.note = p.note;
   if (p.rootCause !== undefined) n.rootCause = p.rootCause;
   if (p.proposedAction !== undefined) n.proposedAction = p.proposedAction;
+  if (p.severity !== undefined) n.severity = p.severity ?? n.defaultSeverity;
   return n;
 }

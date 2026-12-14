@@ -7,6 +7,7 @@ import { seedDemoCriteria } from "./demo-criteria";
 import { seedDemoAssessments } from "./demo-assessments";
 import { seedDemoInspections } from "./demo-inspections";
 import { seedDemoCycle } from "./demo-cycle";
+import { seedDemoCorrective } from "./demo-corrective";
 
 export const DEMO_PASSWORD = "password";
 
@@ -62,6 +63,12 @@ export async function seedDemo(conn: DbOrTx): Promise<void> {
   });
   // P05: đợt kiểm tra định kỳ Khoa Nhiệt, Văn phòng đã công bố và có ý kiến phản hồi.
   await seedDemoInspections(conn, {
+    coordinator: ids.get("coordinator"),
+    auditor: ids.get("auditor"),
+    unit_focal: ids.get("unit_focal"),
+  });
+  // P06: xưởng Khoa Nhiệt bị chấm thấp, sinh việc khắc phục ở đủ trạng thái và cảnh báo.
+  await seedDemoCorrective(conn, {
     coordinator: ids.get("coordinator"),
     auditor: ids.get("auditor"),
     unit_focal: ids.get("unit_focal"),

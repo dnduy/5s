@@ -344,3 +344,14 @@
 .feed{list-style:none;padding:0;margin:0 0 10px}
 .feed li{padding:8px 0;border-bottom:1px solid var(--line)}
 .feed li:last-child{border-bottom:0}
+/* P06: chi tiết việc khắc phục */
+.kv{display:grid;grid-template-columns:max-content 1fr;gap:6px 14px;font-size:13.5px}
+.kv dt{color:var(--muted)}
+.kv dd{margin:0}
+.grid-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+@media (max-width:640px){.grid-2{grid-template-columns:1fr}.kv{grid-template-columns:1fr}.kv dt{margin-top:6px}}
+.sep-top{margin-top:14px;padding-top:14px;border-top:1px solid var(--line)}
+.timeline{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line)}
+.timeline li{position:relative;padding:0 0 12px 6px;font-size:13.5px}
+.timeline li::before{content:"";position:absolute;left:-21px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--primary)}
+.rule-tbl td,.rule-tbl th{font-size:13px}

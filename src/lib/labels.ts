@@ -252,3 +252,54 @@ export const inspectionTypeLabels: Record<InspectionType, string> = {
 };
 
 export const scoreLabels: Record<1 | 2 | 3 | 4, string> = { 1: "Chưa đạt", 2: "Đạt", 3: "Tốt", 4: "Xuất sắc" };
+
+/** BR-20. Dùng từ P06. "Quá hạn" là cờ tính từ hạn, không phải trạng thái. */
+export const CORRECTIVE_STATUSES = ["new", "in_progress", "pending_verification", "rework", "closed"] as const;
+export type CorrectiveStatus = (typeof CORRECTIVE_STATUSES)[number];
+export const correctiveStatusLabels: Record<CorrectiveStatus, string> = {
+  new: "Mới",
+  in_progress: "Đang khắc phục",
+  pending_verification: "Chờ xác nhận",
+  rework: "Yêu cầu làm lại",
+  closed: "Đã đóng",
+};
+export const correctiveStatusPill: Record<CorrectiveStatus, string> = {
+  new: "pill-gray",
+  in_progress: "pill-soon",
+  pending_verification: "pill-tot",
+  rework: "pill-violet",
+  closed: "pill-done",
+};
+export const correctiveUpdateLabels: Record<string, string> = {
+  create: "Tạo yêu cầu",
+  progress: "Cập nhật tiến độ",
+  submit: "Gửi xác nhận",
+  approve: "Xác nhận đạt, đóng việc",
+  rework: "Yêu cầu làm lại",
+  extend: "Gia hạn",
+  recurred: "Phát sinh lại",
+  due_set: "Duyệt hạn",
+  assign: "Giao kiểm tra viên phúc tra",
+};
+
+export const ALERT_TYPES = [
+  "late_self_assessment",
+  "overdue_corrective",
+  "red_tag_backlog",
+  "score_drop",
+  "safety_fail",
+  "untrained_scorer",
+] as const;
+export type AlertType = (typeof ALERT_TYPES)[number];
+export const alertTypeLabels: Record<AlertType, string> = {
+  late_self_assessment: "Chậm nộp tự đánh giá",
+  overdue_corrective: "Khắc phục quá hạn",
+  red_tag_backlog: "Thẻ đỏ tồn đọng",
+  score_drop: "Điểm tụt",
+  safety_fail: "Lỗi an toàn",
+  untrained_scorer: "Người chấm chưa qua đào tạo",
+};
+export const ALERT_LEVELS = ["remind", "warning", "escalated"] as const;
+export type AlertLevel = (typeof ALERT_LEVELS)[number];
+export const alertLevelLabels: Record<AlertLevel, string> = { remind: "NHẮC", warning: "CẢNH BÁO", escalated: "LEO THANG" };
+export const alertLevelClass: Record<AlertLevel, string> = { remind: "lvl-1", warning: "lvl-2", escalated: "lvl-3" };

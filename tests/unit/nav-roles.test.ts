@@ -12,13 +12,13 @@ const menuOf = (role: RoleCode) =>
 describe("Menu theo 7 vai trò (docs/05, P01)", () => {
   it("mỗi vai trò thấy đúng các mục", () => {
     const expected: Record<RoleCode, string[]> = {
-      admin: ["/", "/units", "/areas", "/config-warnings", "/admin/users", "/admin/settings", "/audit"],
-      coordinator: ["/", "/self-assessments", "/inspections", "/cycles", "/plans", "/units", "/areas", "/config-warnings", "/criteria", "/audit"],
-      unit_head: ["/", "/self-assessments", "/inspections", "/plans", "/daily-log", "/units", "/areas", "/config-warnings"],
-      unit_focal: ["/", "/self-assessments", "/inspections", "/plans", "/daily-log", "/units", "/areas", "/config-warnings"],
-      auditor: ["/", "/inspections"],
-      member: ["/", "/self-assessments", "/inspections", "/daily-log", "/units", "/areas"],
-      leadership: ["/", "/self-assessments", "/inspections", "/cycles", "/plans", "/units", "/areas"],
+      admin: ["/", "/alerts", "/units", "/areas", "/config-warnings", "/admin/users", "/admin/settings", "/audit"],
+      coordinator: ["/", "/self-assessments", "/inspections", "/corrective", "/alerts", "/cycles", "/plans", "/units", "/areas", "/config-warnings", "/criteria", "/audit"],
+      unit_head: ["/", "/self-assessments", "/inspections", "/corrective", "/alerts", "/plans", "/daily-log", "/units", "/areas", "/config-warnings"],
+      unit_focal: ["/", "/self-assessments", "/inspections", "/corrective", "/alerts", "/plans", "/daily-log", "/units", "/areas", "/config-warnings"],
+      auditor: ["/", "/inspections", "/corrective", "/alerts"],
+      member: ["/", "/self-assessments", "/inspections", "/corrective", "/alerts", "/daily-log", "/units", "/areas"],
+      leadership: ["/", "/self-assessments", "/inspections", "/corrective", "/alerts", "/cycles", "/plans", "/units", "/areas"],
     };
     for (const r of ROLE_CODES) expect(menuOf(r), r).toEqual(expected[r]);
   });

@@ -1,7 +1,9 @@
-import { eq } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { fmtVN } from "@/lib/dates";
-import { areas, assessments, cycleUnits, cycles, unitPlans, units } from "@/server/db/schema";
+import { areas, assessmentItems, assessments, criteria, cycleUnits, cycles, unitPlans, units } from "@/server/db/schema";
 import { notifyInApp, unitUsersWithRoles, usersWithRoles } from "@/server/notify/notify";
+import { raiseAlert } from "@/server/services/alerts";
+import { generateCorrectiveActions } from "@/server/services/corrective";
 import { on } from "./bus";
 
 // Mở chu kỳ: báo Trưởng đơn vị và Đầu mối 5S của từng đơn vị tham gia (Quy trình 1 bước 3).
@@ -192,5 +194,50 @@ on("InspectionFeedbackSubmitted", async (tx, { assessmentId }) => {
     type: "inspection_feedback",
     title: `${a.unitName} gửi ý kiến về kết quả kiểm tra ${a.areaName}`,
     link: `/inspections/${assessmentId}`,
+  });
+});
+
+// BR-18: sinh việc khắc phục khi duyệt phiếu tự đánh giá và khi công bố kết quả kiểm tra (cùng transaction).
+on("SelfAssessmentApproved", async (tx, { assessmentId, actorId }) => {
+  await generateCorrectiveActions(tx, assessmentId, actorId);
+});
+on("InspectionPublished", async (tx, { assessmentId, actorId }) => {
+  await generateCorrectiveActions(tx, assessmentId, actorId);
+});
+
+// BR-29.5: tiêu chí an toàn bị chấm 1 thì cảnh báo ngay khi lưu dòng chấm, không đợi cron.
+on("AssessmentItemScored", async (tx, { itemId }) => {
+  const [it] = await tx
+    .select({
+      score: assessmentItems.score,
+      severity: sql<string>`coalesce(${assessmentItems.severity}, ${criteria.defaultSeverity})`,
+      code: criteria.code,
+      areaId: areas.id,
+      areaName: areas.name,
+      unitId: areas.unitId,
+      unitName: units.name,
+      isDemo: assessments.isDemo,
+    })
+    .from(assessmentItems)
+    .innerJoin(criteria, eq(criteria.id, assessmentItems.criterionId))
+    .innerJoin(assessments, eq(assessments.id, assessmentItems.assessmentId))
+    .innerJoin(areas, eq(areas.id, assessments.areaId))
+    .innerJoin(units, eq(units.id, areas.unitId))
+    .where(eq(assessmentItems.id, itemId));
+  if (!it || it.score !== 1 || it.severity !== "safety") return;
+  const people = await unitUsersWithRoles(tx, [it.unitId], ["unit_focal", "unit_head"]);
+  const coords = await usersWithRoles(tx, ["coordinator"]);
+  await raiseAlert(tx, {
+    type: "safety_fail",
+    level: "warning",
+    stage: "now",
+    subjectType: "assessment_item",
+    subjectId: itemId,
+    unitId: it.unitId,
+    areaId: it.areaId,
+    message: `Tiêu chí an toàn ${it.code} bị chấm 1 tại ${it.areaName} (${it.unitName})`,
+    recipients: [...people.map((p) => p.id), ...coords],
+    link: "/alerts",
+    isDemo: it.isDemo,
   });
 });

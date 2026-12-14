@@ -41,6 +41,15 @@ export const NAV: NavGroup[] = [
         perm: ["inspections.schedule", "inspections.score", "inspections.feedback", "dashboard.school", "dashboard.unit"],
         mobile: "Kiểm tra",
       },
+      {
+        href: "/corrective",
+        label: "Khắc phục",
+        icon: "wrench",
+        perm: ["corrective.update", "corrective.verify_close", "corrective.approve_due", "dashboard.school", "dashboard.unit"],
+        mobile: "Khắc phục",
+        badge: "corrective",
+      },
+      { href: "/alerts", label: "Cảnh báo", icon: "bell", mobile: "Cảnh báo", badge: "alerts" },
       { href: "/cycles", label: "Chu kỳ 5S", icon: "clipboard-list", perm: ["cycles.manage", "dashboard.school"] },
       {
         href: "/plans",

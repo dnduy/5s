@@ -47,3 +47,33 @@ export const dailySessionEnum = pgEnum("daily_session", ["start", "end"]);
 // P04
 export const assessmentKindEnum = pgEnum("assessment_kind", ["self", "inspection"]);
 export const inspectionTypeEnum = pgEnum("inspection_type", ["periodic", "surprise", "cross"]);
+
+// P06
+export const correctiveStatusEnum = pgEnum("corrective_status", [
+  "new",
+  "in_progress",
+  "pending_verification",
+  "rework",
+  "closed",
+]);
+export const correctiveUpdateTypeEnum = pgEnum("corrective_update_type", [
+  "create",
+  "progress",
+  "submit",
+  "approve",
+  "rework",
+  "extend",
+  "recurred",
+  "due_set",
+  "assign",
+]);
+export const alertTypeEnum = pgEnum("alert_type", [
+  "late_self_assessment",
+  "overdue_corrective",
+  "red_tag_backlog",
+  "score_drop",
+  "safety_fail",
+  "untrained_scorer",
+]);
+export const alertLevelEnum = pgEnum("alert_level", ["remind", "warning", "escalated"]);
+export const alertStatusEnum = pgEnum("alert_status", ["open", "resolved"]);

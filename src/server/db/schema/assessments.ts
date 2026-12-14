@@ -16,7 +16,7 @@ import {
   varchar,
 } from "drizzle-orm/pg-core";
 import type { InspectionStatus, SelfAssessmentStatus } from "@/lib/labels";
-import { assessmentKindEnum, classificationEnum, inspectionTypeEnum } from "../enums";
+import { assessmentKindEnum, classificationEnum, inspectionTypeEnum, severityEnum } from "../enums";
 import { createdAt, id, updatedAt } from "./_common";
 import { user } from "./auth";
 import { criteria, criteriaSets } from "./criteria";
@@ -125,6 +125,8 @@ export const assessmentItems = pgTable(
     rootCause: text("root_cause"),
     proposedAction: text("proposed_action"),
     largeGapFlag: boolean("large_gap_flag").notNull().default(false),
+    /** Người chấm đổi mức độ so với criteria.default_severity (BR-19); null = theo tiêu chí. */
+    severity: severityEnum("severity"),
     scoredBy: uuid("scored_by").references(() => user.id),
     scoredAt: timestamp("scored_at", { withTimezone: true }),
     createdAt: createdAt(),

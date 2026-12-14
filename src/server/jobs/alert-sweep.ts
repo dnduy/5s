@@ -1,0 +1,281 @@
+import { and, asc, count, eq, inArray, isNotNull, isNull, lte, notInArray, sql } from "drizzle-orm";
+import { addDaysISO, fmtVN } from "@/lib/dates";
+import { severityLabels } from "@/lib/labels";
+import { db, type DbOrTx } from "@/server/db";
+import {
+  alertRecipients,
+  alerts,
+  areas,
+  assessments,
+  correctiveActions,
+  cycleCriteriaSets,
+  cycleUnits,
+  cycles,
+  roles,
+  units,
+  user,
+  userRoles,
+} from "@/server/db/schema";
+import { escalationFor, type EscalationStage, type RecipientGroup } from "@/server/domain/alerts/escalation-rules";
+import { unitUsersWithRoles, usersWithRoles } from "@/server/notify/notify";
+import { raiseAlert } from "@/server/services/alerts";
+import { correctiveDueBatch } from "@/server/services/corrective";
+import { readSetting } from "@/server/settings/get-setting";
+
+export type SweepPhase = "resolve" | "corrective" | "self" | "scorer" | "done";
+export interface SweepCursor {
+  phase: SweepPhase;
+  lastId: string | null;
+}
+export interface SweepOptions {
+  conn?: DbOrTx;
+  cursor?: SweepCursor | null;
+  batchSize?: number;
+  /** Thời gian tối đa (ms) trước khi lưu con trỏ và dừng; lần chạy sau tiếp tục (docs/02 mục 6). */
+  budgetMs?: number;
+  saveCursor?: (c: SweepCursor, processed: number) => Promise<void>;
+}
+
+const PHASES: SweepPhase[] = ["resolve", "corrective", "self", "scorer", "done"];
+
+function dueText(stage: EscalationStage, due: string) {
+  if (stage.daysOverdue < 0) return `còn ${-stage.daysOverdue} ngày (hạn ${fmtVN(due)})`;
+  if (stage.daysOverdue === 0) return `đến hạn hôm nay (${fmtVN(due)})`;
+  return `quá hạn ${stage.daysOverdue} ngày (hạn ${fmtVN(due)})`;
+}
+
+async function recipientsFor(
+  conn: DbOrTx,
+  groups: RecipientGroup[],
+  unitId: string,
+  responsibleUserId: string | null,
+  coordsCache: { ids?: string[] },
+) {
+  const ids: string[] = [];
+  const unitRoles = groups.filter((g): g is "unit_focal" | "unit_head" => g === "unit_focal" || g === "unit_head");
+  if (unitRoles.length) ids.push(...(await unitUsersWithRoles(conn, [unitId], unitRoles)).map((p) => p.id));
+  if (groups.includes("responsible") && responsibleUserId) ids.push(responsibleUserId);
+  if (groups.includes("coordinator")) {
+    coordsCache.ids ??= await usersWithRoles(conn, ["coordinator"]);
+    ids.push(...coordsCache.ids);
+  }
+  return [...new Set(ids)];
+}
+
+/** Đóng cảnh báo của việc đã đóng / đã gửi xác nhận, và của phiếu tự đánh giá đã nộp đủ. */
+async function resolvePhase(conn: DbOrTx) {
+  const r1 = await conn
+    .update(alerts)
+    .set({ status: "resolved", resolvedAt: new Date() })
+    .where(
+      and(
+        eq(alerts.status, "open"),
+        eq(alerts.subjectType, "corrective_action"),
+        inArray(
+          alerts.subjectId,
+          conn
+            .select({ id: correctiveActions.id })
+            .from(correctiveActions)
+            .where(inArray(correctiveActions.status, ["closed", "pending_verification"])),
+        ),
+      ),
+    )
+    .returning({ id: alerts.id });
+  return r1.length;
+}
+
+/** Số khu vực của đơn vị trong chu kỳ chưa nộp tự đánh giá. */
+async function missingSelfAssessments(conn: DbOrTx, cycleId: string, unitId: string) {
+  const [r] = await conn
+    .select({ n: count() })
+    .from(areas)
+    .innerJoin(cycleCriteriaSets, and(eq(cycleCriteriaSets.cycleId, cycleId), eq(cycleCriteriaSets.areaTypeId, areas.areaTypeId)))
+    .where(
+      and(
+        eq(areas.unitId, unitId),
+        eq(areas.isActive, true),
+        isNull(areas.deletedAt),
+        sql`not exists (select 1 from ${assessments} a where a.area_id = ${areas.id} and a.cycle_id = ${cycleId}
+              and a.kind = 'self' and a.status in ('submitted','pending_review','approved'))`,
+      ),
+    );
+  return r?.n ?? 0;
+}
+
+/**
+ * Quét cảnh báo hằng đêm (BR-27..BR-30): overdue_corrective, late_self_assessment, untrained_scorer.
+ * Idempotent nhờ dedupe_key; xử lý theo lô với con trỏ để chạy tiếp nếu hết thời gian.
+ */
+export async function runAlertSweep(runDate: string, opts: SweepOptions = {}) {
+  const conn = opts.conn ?? db;
+  const batch = opts.batchSize ?? 200;
+  const started = Date.now();
+  const budget = opts.budgetMs ?? 45_000;
+  const cfg = {
+    remindBeforeDays: await readSetting("remind_before_days", conn),
+    escalateAfterDays: await readSetting("escalate_after_days", conn),
+  };
+  const horizon = addDaysISO(runDate, cfg.remindBeforeDays);
+  const coords: { ids?: string[] } = {};
+  let cursor: SweepCursor = opts.cursor ?? { phase: "resolve", lastId: null };
+  let processed = 0;
+  let raised = 0;
+  const outOfTime = () => Date.now() - started > budget;
+
+  while (cursor.phase !== "done") {
+    if (cursor.phase === "resolve") {
+      processed += await resolvePhase(conn);
+      cursor = { phase: "corrective", lastId: null };
+      continue;
+    }
+
+    if (cursor.phase === "corrective") {
+      const rows = await correctiveDueBatch(conn, horizon, cursor.lastId, batch);
+      for (const ca of rows) {
+        const stage = escalationFor(ca.dueOn!, runDate, cfg);
+        if (!stage) continue;
+        const to = await recipientsFor(conn, stage.recipients, ca.unitId, ca.responsibleUserId, coords);
+        const id = await raiseAlert(conn, {
+          type: "overdue_corrective",
+          level: stage.level,
+          stage: stage.stage,
+          subjectType: "corrective_action",
+          subjectId: ca.id,
+          unitId: ca.unitId,
+          areaId: ca.areaId,
+          dueReferenceOn: ca.dueOn,
+          message: `${ca.code} (${severityLabels[ca.severity]}) tại ${ca.areaName}, ${ca.unitName}: ${dueText(stage, ca.dueOn!)}`,
+          recipients: to,
+          link: `/corrective/${ca.id}`,
+          isDemo: ca.isDemo,
+        });
+        if (id) raised++;
+        processed++;
+      }
+      cursor = rows.length < batch ? { phase: "self", lastId: null } : { phase: "corrective", lastId: rows[rows.length - 1]!.id };
+    } else if (cursor.phase === "self") {
+      const rows = await conn
+        .select({
+          id: cycleUnits.id,
+          cycleId: cycleUnits.cycleId,
+          unitId: cycleUnits.unitId,
+          dueOn: cycleUnits.selfAssessmentDueOn,
+          unitName: units.name,
+          cycleName: cycles.name,
+          isDemo: cycles.isDemo,
+        })
+        .from(cycleUnits)
+        .innerJoin(cycles, eq(cycles.id, cycleUnits.cycleId))
+        .innerJoin(units, eq(units.id, cycleUnits.unitId))
+        .where(
+          and(
+            eq(cycles.status, "open"),
+            isNotNull(cycleUnits.selfAssessmentDueOn),
+            lte(cycleUnits.selfAssessmentDueOn, horizon),
+            cursor.lastId ? sql`${cycleUnits.id} > ${cursor.lastId}` : undefined,
+          ),
+        )
+        .orderBy(asc(cycleUnits.id))
+        .limit(batch);
+      for (const cu of rows) {
+        const stage = escalationFor(cu.dueOn!, runDate, cfg);
+        if (!stage) continue;
+        const missing = await missingSelfAssessments(conn, cu.cycleId, cu.unitId);
+        processed++;
+        if (missing === 0) {
+          await conn
+            .update(alerts)
+            .set({ status: "resolved", resolvedAt: new Date() })
+            .where(and(eq(alerts.subjectType, "cycle_unit"), eq(alerts.subjectId, cu.id), eq(alerts.status, "open")));
+          continue;
+        }
+        const groups = stage.recipients.filter((g) => g !== "responsible");
+        const to = await recipientsFor(conn, groups, cu.unitId, null, coords);
+        const id = await raiseAlert(conn, {
+          type: "late_self_assessment",
+          level: stage.level,
+          stage: stage.stage,
+          subjectType: "cycle_unit",
+          subjectId: cu.id,
+          unitId: cu.unitId,
+          dueReferenceOn: cu.dueOn,
+          message: `${cu.unitName} còn ${missing} khu vực chưa nộp tự đánh giá kỳ ${cu.cycleName}: ${dueText(stage, cu.dueOn!)}`,
+          recipients: to,
+          link: "/self-assessments",
+          isDemo: cu.isDemo,
+        });
+        if (id) raised++;
+      }
+      cursor = rows.length < batch ? { phase: "scorer", lastId: null } : { phase: "self", lastId: rows[rows.length - 1]!.id };
+    } else if (cursor.phase === "scorer") {
+      // untrained_scorer: trước P10 dựa trên auditor_certified_at (BR-24, BR-29.6). Ban Điều phối được miễn.
+      const coordinatorIds = conn
+        .select({ id: userRoles.userId })
+        .from(userRoles)
+        .innerJoin(roles, eq(roles.id, userRoles.roleId))
+        .where(eq(roles.code, "coordinator"));
+      const rows = await conn
+        .select({
+          id: assessments.id,
+          assessorName: user.name,
+          areaId: areas.id,
+          areaName: areas.name,
+          unitId: areas.unitId,
+          isDemo: assessments.isDemo,
+        })
+        .from(assessments)
+        .innerJoin(cycles, eq(cycles.id, assessments.cycleId))
+        .innerJoin(user, eq(user.id, assessments.assessorId))
+        .innerJoin(areas, eq(areas.id, assessments.areaId))
+        .where(
+          and(
+            eq(cycles.status, "open"),
+            eq(assessments.kind, "inspection"),
+            inArray(assessments.status, ["not_started", "in_progress"]),
+            isNull(user.auditorCertifiedAt),
+            notInArray(user.id, coordinatorIds),
+            cursor.lastId ? sql`${assessments.id} > ${cursor.lastId}` : undefined,
+          ),
+        )
+        .orderBy(asc(assessments.id))
+        .limit(batch);
+      for (const r of rows) {
+        coords.ids ??= await usersWithRoles(conn, ["coordinator"]);
+        const id = await raiseAlert(conn, {
+          type: "untrained_scorer",
+          level: "escalated",
+          stage: "assigned",
+          subjectType: "assessment",
+          subjectId: r.id,
+          unitId: r.unitId,
+          areaId: r.areaId,
+          message: `${r.assessorName} chưa hoàn thành khóa Kiểm tra viên nội bộ nhưng đang được giao chấm ${r.areaName}`,
+          recipients: coords.ids,
+          link: `/inspections/${r.id}`,
+          isDemo: r.isDemo,
+        });
+        if (id) raised++;
+        processed++;
+      }
+      cursor = rows.length < batch ? { phase: "done", lastId: null } : { phase: "scorer", lastId: rows[rows.length - 1]!.id };
+    }
+    if (cursor.phase !== "done" && outOfTime()) {
+      await opts.saveCursor?.(cursor, processed);
+      return { processed, raised, done: false, cursor };
+    }
+  }
+  return { processed, raised, done: true, cursor };
+}
+
+export function isSweepCursor(c: unknown): c is SweepCursor {
+  return !!c && typeof c === "object" && PHASES.includes((c as SweepCursor).phase);
+}
+
+/** Số người nhận chưa đọc của một cảnh báo (BR-28), dùng cho báo cáo tuần. */
+export async function unreadRecipients(conn: DbOrTx, alertId: string) {
+  const [r] = await conn
+    .select({ n: count() })
+    .from(alertRecipients)
+    .where(and(eq(alertRecipients.alertId, alertId), isNull(alertRecipients.readAt)));
+  return r?.n ?? 0;
+}

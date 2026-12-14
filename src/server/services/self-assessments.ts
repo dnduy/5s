@@ -358,6 +358,7 @@ export const saveItemSchema = z.object({
   note: z.string().trim().max(2000, "Ghi chú tối đa 2000 ký tự.").nullable().optional(),
   rootCause: z.string().trim().max(2000, "Nguyên nhân tối đa 2000 ký tự.").nullable().optional(),
   proposedAction: z.string().trim().max(2000, "Đề xuất tối đa 2000 ký tự.").nullable().optional(),
+  severity: z.enum(["safety", "housekeeping", "procurement"]).nullable().optional(),
 });
 export type SaveItemInput = z.input<typeof saveItemSchema>;
 
@@ -406,6 +407,18 @@ export async function saveAssessmentItem(tx: DbOrTx, actor: ActorLike, itemId: s
   if (v.note !== undefined) patch.note = empty(v.note);
   if (v.rootCause !== undefined) patch.rootCause = empty(v.rootCause);
   if (v.proposedAction !== undefined) patch.proposedAction = empty(v.proposedAction);
+  if (v.severity !== undefined && v.severity !== item.severity) {
+    patch.severity = v.severity;
+    // BR-19: đổi mức độ khi chấm phải ghi audit.
+    await auditLog(tx, {
+      userId: actor.id,
+      action: "update",
+      type: "assessment_item",
+      id: itemId,
+      before: { severity: item.severity },
+      after: { severity: v.severity },
+    });
+  }
   if (Object.keys(patch).length === 0) return projectedScore(tx, a.id);
   if (scoreChange) {
     patch.scoredBy = actor.id;

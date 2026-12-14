@@ -17,7 +17,8 @@
     "db:migrate": "tsx scripts/migrate.ts",
     "db:seed": "tsx scripts/seed.ts && tsx scripts/seed-demo.ts",
     "db:reset": "tsx scripts/db-reset.ts",
-    "criteria:import": "tsx scripts/import-criteria.ts"
+    "criteria:import": "tsx scripts/import-criteria.ts",
+    "job": "tsx scripts/run-job.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.16",

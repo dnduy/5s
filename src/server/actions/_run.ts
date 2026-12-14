@@ -1,11 +1,15 @@
 import { ZodError } from "zod";
 import { AppError, type ActionResult } from "@/lib/errors";
 import { logger } from "@/lib/logger";
+import { afterCommitEmails } from "@/server/notify/email";
 
 /** Bọc service: AppError/ZodError → thông báo tiếng Việt; lỗi khác ghi log, trả thông báo chung. */
 export async function runAction<T>(fn: () => Promise<T>): Promise<ActionResult<T>> {
   try {
-    return { ok: true, data: await fn() };
+    const data = await fn();
+    // Email là kênh bổ trợ: gửi sau khi thao tác đã commit, lỗi không làm hỏng thao tác (BR-31).
+    afterCommitEmails();
+    return { ok: true, data };
   } catch (e) {
     if (e instanceof AppError) {
       const issues = "issues" in e && Array.isArray(e.issues) ? (e.issues as string[]) : undefined;
