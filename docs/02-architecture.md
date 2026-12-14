@@ -28,6 +28,18 @@
 
 > Muốn đổi stack: sửa file này **trước**, rồi mới sửa code.
 
+### 1.1. Điều chỉnh khi triển khai (P00, ghi lại theo quy tắc trên)
+
+| Điểm | Quyết định | Lý do |
+|---|---|---|
+| Driver khi không dùng Neon | `src/server/db/index.ts` tự chọn: host `*.neon.tech` → `@neondatabase/serverless` Pool + `drizzle-orm/neon-serverless`; host khác (Postgres Docker/local, CI) → `pg` (node-postgres) + `drizzle-orm/node-postgres`. Cùng API Drizzle, cùng hỗ trợ transaction. | Chạy integration test và dev offline trên Postgres 16 thường. Thêm gói `pg` (nhỏ). |
+| Middleware | Next.js 16 đổi tên `middleware.ts` thành `src/proxy.ts`. Quy tắc giữ nguyên: chỉ kiểm tra cookie phiên, không truy vấn DB. | Theo Next.js 16. |
+| Lưu ảnh khi chạy local | Không có `BLOB_READ_WRITE_TOKEN` thì `evidence-storage` lưu ảnh vào `.data/media` (chỉ dev/test; trên Vercel bắt buộc có token, thiếu thì báo lỗi). Có token thì dùng Vercel Blob `access: private` (D13), đặt `BLOB_ACCESS=public` nếu gói không hỗ trợ private. | Dev và test không cần tạo Blob store. |
+| UI kit | Không chạy shadcn CLI; dùng bộ class CSS chuyển từ bản demo của chủ dự án (`src/app/globals.css`: `.card`, `.btn`, `.tbl`, `.pill`, `.sb`...) + Tailwind v4 + lucide-react. | Giữ đúng giao diện bản demo; không thêm Radix. |
+| Màu chủ đạo | Dùng bảng màu của bản demo (xanh lá `--primary: #0B6B4F`, màu S1-S5 riêng). | Chủ dự án đã cung cấp qua bản demo (docs/06 mục 1 để ngỏ mã màu). |
+| Cấu hình Next | Tắt `cacheComponents` (mô hình dynamic mặc định); `agentRules: false` để `next dev` không ghi thêm vào `AGENTS.md`. | Ứng dụng nội bộ, dữ liệu theo người dùng. |
+
+
 ## 2. Cấu trúc thư mục
 
 ```
