@@ -18,6 +18,26 @@ export const classificationTone: Record<Classification, "green" | "teal" | "ambe
   needs_improvement: "red",
 };
 
+/** Lớp pill theo bản demo: xs (xanh), tot (lam), dat (vàng), kem (đỏ). */
+export const classificationPill: Record<Classification, string> = {
+  excellent: "pill-xs",
+  good: "pill-tot",
+  pass: "pill-dat",
+  needs_improvement: "pill-kem",
+};
+
+/** Nhóm so sánh (area_types.peer_group). BR-32: chỉ xếp hạng trong cùng nhóm. */
+export const peerGroupLabels: Record<string, string> = {
+  workshop: "Xưởng thực hành",
+  lab: "Phòng thí nghiệm, phòng máy",
+  office: "Văn phòng",
+  classroom: "Phòng học",
+  storage: "Kho",
+  public: "Khu vực công cộng",
+  sport: "Khu thể thao",
+};
+export const peerGroupLabel = (g: string) => peerGroupLabels[g] ?? g;
+
 export const JOB_STATUSES = ["running", "done", "failed"] as const;
 export type JobStatus = (typeof JOB_STATUSES)[number];
 export const jobStatusLabels: Record<JobStatus, string> = {

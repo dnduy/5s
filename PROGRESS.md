@@ -14,7 +14,7 @@
 | P05 | Kiểm tra, kiểm tra chéo | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P06 | Khắc phục, phúc tra, cảnh báo lõi | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P07 | Thẻ đỏ | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
-| P08 | Dashboard, đóng kỳ, báo cáo | ☐ | | |
+| P08 | Dashboard, đóng kỳ, báo cáo | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P09 | Hướng dẫn, thông báo | ☐ | | |
 | P10 | Đào tạo nội bộ | ☐ | | |
 | P11 | Dự báo | ☐ | | |
@@ -25,6 +25,25 @@ Trạng thái dùng: ☐ Chưa làm / ◐ Đang làm / ☑ Hoàn thành / ⚠ Ho
 ---
 
 ## Nhật ký giai đoạn (thêm mới lên trên)
+
+### P08 - Dashboard, đóng kỳ, báo cáo - 2026-12-14
+**Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)
+**Đã làm:**
+- Bảng `cycle_results` (một dòng mỗi đơn vị và mỗi khu vực của kỳ, điểm, xếp loại, nhóm, hạng, số đơn vị trong nhóm, `needs_improvement`). Trigger chặn sửa phiếu, mục chấm, ảnh minh chứng, kết quả của kỳ đã đóng và chặn mở lại kỳ (BR-33).
+- Domain thuần: chọn phiếu chính thức (BR-17, đọc `official_score_source`), xếp hạng trong cùng nhóm (BR-32, đồng hạng cùng số), nhãn học kỳ và giai đoạn để so sánh.
+- Service đóng kỳ: xem trước và đóng trong một transaction, xác nhận 2 bước bằng cách gõ mã kỳ, gắn `is_official`, ghi `cycle_results`, phát sự kiện `CycleClosed` báo trưởng đơn vị và đầu mối, ghi nhật ký. `PreviousPeriodResolver` giờ dùng phiếu chính thức thật.
+- Dashboard theo docs/06 mục 2: toàn trường (Ban Điều phối, Lãnh đạo) và đơn vị (trưởng đơn vị, đầu mối, thành viên). Khối dự báo để chỗ trống cho P11.
+- Báo cáo kỳ: trang xem, 4 file Excel (bảng điểm, xếp hạng, khắc phục, thẻ đỏ) và PDF tổng kết A4 font Be Vietnam Pro. Lớp xuất tách riêng (`ReportExporter`, `ExcelReport`, `SummaryPdf`) để thay theo mẫu nhà trường (D9). Phạm vi đơn vị theo quyền `reports.export`.
+- Dữ liệu mẫu: 6 kỳ tháng đã đóng (Tháng 6 đến Tháng 11/2026), điểm tăng dần, Khoa Nhiệt thấp hơn ở xưởng và phòng thí nghiệm.
+- Hướng dẫn: `docs/user-guide/dong-ky-bao-cao.md`.
+**File chính:** `src/server/db/schema/results.ts`, `src/server/domain/results/*`, `src/server/services/{cycle-close,dashboard,reports}.ts`, `src/server/reports/*`, `src/app/(app)/{page.tsx,reports,cycles/[id]/close}`, `src/app/api/reports/**`, `src/components/{dashboard,results}/*`, `src/server/seed/demo-history.ts`.
+**Migration mới:** `0013_cycle_results.sql`, `0014_cycle_close_guard.sql`.
+**Test:** 140 pass / 0 fail. Mới: test domain chọn phiếu chính thức, xếp hạng theo nhóm, học kỳ; test tích hợp đóng kỳ (hạng đúng trong nhóm, sau đóng không sửa phiếu, mục chấm, ảnh, không đóng lần 2, không mở lại), tham số `self_only`, báo cáo và dashboard đúng phạm vi đơn vị, Excel và PDF tạo được, thành viên bị chặn xuất báo cáo. Chạy `next start`: Ban Điều phối thấy tổng quan toàn trường, nút Đóng kỳ, trang xem trước, tải 4 Excel và PDF (dấu tiếng Việt đúng); trưởng khoa và thành viên thấy tổng quan Khoa Nhiệt; lãnh đạo thấy toàn trường; người không có quyền bị 403 ở trang đóng kỳ và báo cáo.
+**Quyết định kỹ thuật đã đưa ra:**
+- Kỳ chưa đóng không xuất báo cáo (trả 400); dashboard đơn vị dùng điểm tạm tính cho kỳ đang mở.
+- Hạng đồng điểm dùng chung số hạng (1, 1, 3).
+- Khu vực không có phiếu chính thức không được xếp hạng và được liệt kê ở màn hình xem trước.
+**Còn tồn:** Mẫu báo cáo chính thức chờ D9. Khối dự báo làm ở P11.
 
 ### P07 - Thẻ đỏ - 2026-12-14
 **Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)

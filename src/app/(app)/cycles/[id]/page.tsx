@@ -40,9 +40,21 @@ export default async function CycleProgressPage({
           </>
         }
         actions={
-          <Link className="btn" href="/cycles">
-            Danh sách chu kỳ
-          </Link>
+          <>
+            {p.cycle.status === "open" && hasPerm(actor, "cycles.close") && (
+              <Link className="btn btn-danger" href={`/cycles/${id}/close`}>
+                Đóng kỳ
+              </Link>
+            )}
+            {p.cycle.status === "closed" && (
+              <Link className="btn" href={`/reports?cycle=${id}`}>
+                Báo cáo kỳ
+              </Link>
+            )}
+            <Link className="btn" href="/cycles">
+              Danh sách chu kỳ
+            </Link>
+          </>
         }
       />
       {opened && (

@@ -112,7 +112,7 @@
   .pill-soon{background:var(--amber-soft);color:var(--amber)}
   .trend{font-weight:700;font-size:12.5px;white-space:nowrap}
   .bar-mini{height:6px;border-radius:99px;background:var(--line);width:74px;overflow:hidden;display:inline-block;vertical-align:middle}
-  .bar-mini i{display:block;height:100%;border-radius:99px}
+  .bar-mini i{display:block;height:100%;border-radius:99px;background:var(--primary)}
 
   /* 5S bars */
   .srow{display:grid;grid-template-columns:118px 1fr 44px;gap:11px;align-items:center;padding:8px 0;border-bottom:1px dashed var(--line)}
@@ -359,3 +359,18 @@
 /* P07 thẻ đỏ */
 .chip.active{background:var(--red);border-color:var(--red);color:#fff}
 button.chip{cursor:pointer;min-height:32px}
+
+/* P08: dashboard */
+  a.task{color:inherit;text-decoration:none}
+  a.task:hover b{text-decoration:underline}
+  .heat{border-collapse:separate;border-spacing:3px;font-size:12px;width:100%}
+  .heat th{font-weight:600;color:var(--muted);text-align:left;white-space:nowrap;padding:2px 6px}
+  .heat td.cell{text-align:center;border-radius:6px;padding:7px 4px;font-weight:700;min-width:44px}
+  .heat-xs{background:var(--primary-soft);color:var(--primary-dark)}
+  .heat-tot{background:var(--blue-soft);color:var(--blue)}
+  .heat-dat{background:var(--amber-soft);color:var(--amber)}
+  .heat-kem{background:var(--red-soft);color:var(--red)}
+  .heat-none{background:var(--surface2);color:var(--faint)}
+  .risk-unit{border:1px solid var(--line);border-radius:10px;padding:10px 12px;margin-bottom:10px}
+  .risk-unit.emph{border-color:var(--red);background:var(--red-soft)}
+  .placeholder-box{border:1px dashed var(--line);border-radius:10px;padding:12px;color:var(--muted);font-size:13px}

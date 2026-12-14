@@ -1,6 +1,6 @@
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNull, sql } from "drizzle-orm";
 import { fmtVN } from "@/lib/dates";
-import { areas, assessmentItems, assessments, criteria, cycleUnits, cycles, unitPlans, units } from "@/server/db/schema";
+import { areas, assessmentItems, assessments, criteria, cycleResults, cycleUnits, cycles, unitPlans, units } from "@/server/db/schema";
 import { notifyInApp, unitUsersWithRoles, usersWithRoles } from "@/server/notify/notify";
 import { raiseAlert } from "@/server/services/alerts";
 import { generateCorrectiveActions } from "@/server/services/corrective";
@@ -240,4 +240,28 @@ on("AssessmentItemScored", async (tx, { itemId }) => {
     link: "/alerts",
     isDemo: it.isDemo,
   });
+});
+
+// Đóng kỳ: báo kết quả chính thức cho Trưởng đơn vị và Đầu mối; đơn vị cần cải thiện nhận lời nhắc riêng (BR-33).
+on("CycleClosed", async (tx, { cycleId }) => {
+  const cycle = await tx.query.cycles.findFirst({ where: eq(cycles.id, cycleId) });
+  if (!cycle) return;
+  const rows = await tx
+    .select({ unitId: cycleResults.unitId, needs: cycleResults.needsImprovement })
+    .from(cycleResults)
+    .where(and(eq(cycleResults.cycleId, cycleId), isNull(cycleResults.areaId)));
+  const needs = new Set(rows.filter((r) => r.needs).map((r) => r.unitId));
+  const unitIds = [...new Set(rows.map((r) => r.unitId))];
+  const people = await unitUsersWithRoles(tx, unitIds, ["unit_head", "unit_focal"]);
+  for (const u of unitIds) {
+    const ids = people.filter((p) => p.unitId === u).map((p) => p.id);
+    await notifyInApp(tx, ids, {
+      type: "cycle_closed",
+      title: `Đã đóng kỳ ${cycle.name}`,
+      body: needs.has(u)
+        ? "Đơn vị có nhóm khu vực xếp loại Cần cải thiện. Xem báo cáo tổng kết và lập kế hoạch khắc phục cho kỳ tới."
+        : "Kết quả chính thức và xếp hạng theo nhóm đã có trong báo cáo tổng kết.",
+      link: `/reports?cycle=${cycleId}`,
+    });
+  }
 });

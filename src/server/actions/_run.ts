@@ -19,6 +19,9 @@ export async function runAction<T>(fn: () => Promise<T>): Promise<ActionResult<T
       const issues = e.issues.map((i) => i.message);
       return { ok: false, error: issues[0] ?? "Dữ liệu không hợp lệ.", issues };
     }
+    // Lớp bảo vệ ở DB (RAISE EXCEPTION, mã P0001) mang sẵn thông báo tiếng Việt.
+    const dbMsg = guardMessage(e);
+    if (dbMsg) return { ok: false, error: dbMsg };
     // redirect()/notFound() của Next.js phải được ném tiếp.
     if (e && typeof e === "object" && "digest" in e && typeof (e as { digest: unknown }).digest === "string") throw e;
     logger.error("action_failed", { err: e instanceof Error ? e.message : String(e) });
@@ -38,4 +41,13 @@ export function formToObject(fd: FormData): Record<string, unknown> {
     } else out[k] = v;
   }
   return out;
+}
+
+/** Lấy thông báo từ trigger bảo vệ của Postgres (mã P0001), kể cả khi bị Drizzle bọc trong `cause`. */
+export function guardMessage(e: unknown): string | null {
+  for (let cur = e, i = 0; cur && typeof cur === "object" && i < 4; cur = (cur as { cause?: unknown }).cause, i++) {
+    const c = cur as { code?: unknown; message?: unknown };
+    if (c.code === "P0001" && typeof c.message === "string") return c.message;
+  }
+  return null;
 }

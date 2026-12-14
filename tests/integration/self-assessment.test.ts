@@ -104,9 +104,10 @@ describe("Tạo phiếu tự đánh giá (BR-05, BR-07)", () => {
           periodType: "semester",
           startsOn: addDaysISO(today, -300),
           endsOn: addDaysISO(today, -160),
-          status: "closed",
+          status: "open",
         })
         .returning();
+      // Phiếu phải ghi trước khi đóng kỳ (BR-33 khóa phiếu của kỳ đã đóng).
       await tx.insert(assessments).values({
         kind: "self",
         cycleId: prev!.id,
@@ -117,6 +118,7 @@ describe("Tạo phiếu tự đánh giá (BR-05, BR-07)", () => {
         score: 80,
         isOfficial: true,
       });
+      await tx.update(cycles).set({ status: "closed" }).where(eq(cycles.id, prev!.id));
       const id = await createSelfAssessment(tx, s.focal, s.cycle.id, s.area.id);
       expect((await items(tx, id)).by("S53")).toMatchObject({ naAuto: false, na: false });
     });

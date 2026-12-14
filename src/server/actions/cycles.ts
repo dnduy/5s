@@ -13,6 +13,7 @@ import {
   updateCycleInfo,
   type CycleInfoInput,
 } from "@/server/services/cycles";
+import { closeCycle } from "@/server/services/cycle-close";
 import { formToObject, runAction } from "./_run";
 
 const revalidateCycle = (id: string) => {
@@ -87,4 +88,15 @@ export async function openCycleAction(id: string, _: FormState, _fd: FormData): 
   revalidatePath("/criteria");
   revalidatePath("/plans");
   redirect(`/cycles/${id}?opened=1`);
+}
+
+/** Bước 2 của đóng kỳ: nhập lại mã chu kỳ để xác nhận (BR-33). */
+export async function closeCycleAction(id: string, _: FormState, fd: FormData): Promise<FormState> {
+  const actor = await requireActor();
+  const r = await runAction(() => db.transaction((tx) => closeCycle(tx, actor, id, formToObject(fd))));
+  if (!r.ok) return r;
+  revalidateCycle(id);
+  revalidatePath("/");
+  revalidatePath("/reports");
+  redirect(`/reports?cycle=${id}&closed=1`);
 }

@@ -873,7 +873,7 @@ export async function loadInspection(conn: DbOrTx, actor: ActorLike, id: string,
     blocked: conflict ? dutyMessage(conflict, "score") : null,
     can: {
       edit: isAssessor && open && !published && !conflict && can(actor, "inspections.score", { assigned: true }),
-      feedback: published && !!deadline && today <= deadline && can(actor, "inspections.feedback", { unitId: head.unitId }),
+      feedback: open && published && !!deadline && today <= deadline && can(actor, "inspections.feedback", { unitId: head.unitId }),
     },
   };
 }

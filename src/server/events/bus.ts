@@ -19,6 +19,8 @@ export interface DomainEvents {
   /** P06 dùng để sinh việc khắc phục từ kết quả kiểm tra (BR-18). */
   InspectionPublished: { assessmentId: string; actorId: string };
   InspectionFeedbackSubmitted: { assessmentId: string; actorId: string };
+  /** P08: đóng kỳ (BR-33). Báo kết quả cho đơn vị; P11 dùng để huấn luyện lại dự báo. */
+  CycleClosed: { cycleId: string; actorId: string };
 }
 export type EventName = keyof DomainEvents;
 type Handler<E extends EventName> = (tx: DbOrTx, payload: DomainEvents[E]) => Promise<void>;

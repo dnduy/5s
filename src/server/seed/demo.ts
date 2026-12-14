@@ -9,6 +9,7 @@ import { seedDemoInspections } from "./demo-inspections";
 import { seedDemoCycle } from "./demo-cycle";
 import { seedDemoCorrective } from "./demo-corrective";
 import { seedDemoRedTags } from "./demo-red-tags";
+import { seedDemoHistory } from "./demo-history";
 
 export const DEMO_PASSWORD = "password";
 
@@ -50,6 +51,8 @@ export async function seedDemo(conn: DbOrTx): Promise<void> {
       .where(eq(units.id, nhiet));
   // P02: 9 bộ tiêu chí giả, 152 tiêu chí, nhãn [DỮ LIỆU MẪU].
   await seedDemoCriteria(conn, ids.get("coordinator") ?? null);
+  // P08: 6 kỳ tháng đã đóng (điểm, xếp hạng, xu hướng). Chạy trước kỳ đang mở.
+  await seedDemoHistory(conn, { coordinator: ids.get("coordinator"), unit_focal: ids.get("unit_focal"), auditor: ids.get("auditor") });
   // P03: chu kỳ mẫu đang mở, kế hoạch Khoa Nhiệt chờ duyệt, nhật ký 5 phút.
   await seedDemoCycle(conn, {
     coordinator: ids.get("coordinator"),
