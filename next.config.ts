@@ -9,6 +9,8 @@ const nextConfig: NextConfig = {
     authInterrupts: true,
     serverActions: { bodySizeLimit: "4mb" },
   },
+  // Font Be Vietnam Pro đọc bằng fs khi tạo PDF; khai báo để Vercel đóng gói kèm hàm.
+  outputFileTracingIncludes: { "/api/red-tags/[id]/label": ["./assets/fonts/**"] },
   poweredByHeader: false,
 };
 

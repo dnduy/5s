@@ -146,6 +146,8 @@ export function alertLink(subjectType: string, subjectId: string) {
       return `/inspections/${subjectId}`;
     case "cycle_unit":
       return `/self-assessments`;
+    case "red_tag":
+      return `/red-tags/${subjectId}`;
     default:
       return "/alerts";
   }

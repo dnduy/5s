@@ -7,3 +7,4 @@ export * from "./cycles";
 export * from "./assessments";
 export * from "./corrective";
 export * from "./alerts";
+export * from "./red-tags";

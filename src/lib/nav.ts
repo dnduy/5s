@@ -49,6 +49,12 @@ export const NAV: NavGroup[] = [
         mobile: "Khắc phục",
         badge: "corrective",
       },
+      {
+        href: "/red-tags",
+        label: "Thẻ đỏ",
+        icon: "tag",
+        perm: ["red_tags.create", "red_tags.decide", "dashboard.school", "dashboard.unit"],
+      },
       { href: "/alerts", label: "Cảnh báo", icon: "bell", mobile: "Cảnh báo", badge: "alerts" },
       { href: "/cycles", label: "Chu kỳ 5S", icon: "clipboard-list", perm: ["cycles.manage", "dashboard.school"] },
       {

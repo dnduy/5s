@@ -355,3 +355,7 @@
 .timeline li{position:relative;padding:0 0 12px 6px;font-size:13.5px}
 .timeline li::before{content:"";position:absolute;left:-21px;top:5px;width:10px;height:10px;border-radius:50%;background:var(--primary)}
 .rule-tbl td,.rule-tbl th{font-size:13px}
+
+/* P07 thẻ đỏ */
+.chip.active{background:var(--red);border-color:var(--red);color:#fff}
+button.chip{cursor:pointer;min-height:32px}

@@ -13,7 +13,7 @@
 | P04 | Engine điểm, tự đánh giá | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P05 | Kiểm tra, kiểm tra chéo | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P06 | Khắc phục, phúc tra, cảnh báo lõi | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
-| P07 | Thẻ đỏ | ☐ | | |
+| P07 | Thẻ đỏ | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P08 | Dashboard, đóng kỳ, báo cáo | ☐ | | |
 | P09 | Hướng dẫn, thông báo | ☐ | | |
 | P10 | Đào tạo nội bộ | ☐ | | |
@@ -25,6 +25,26 @@ Trạng thái dùng: ☐ Chưa làm / ◐ Đang làm / ☑ Hoàn thành / ⚠ Ho
 ---
 
 ## Nhật ký giai đoạn (thêm mới lên trên)
+
+### P07 - Thẻ đỏ - 2026-12-14
+**Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)
+**Đã làm:**
+- Bảng `red_tags` (mã `TD-{năm}-{số}` từ sequence, ảnh bắt buộc qua `media_id NOT NULL`, CHECK quyết định đủ trường khi đã xử lý, CHECK ngày xử lý không trước ngày dán); trạng thái Mới dán → Chờ quyết định → Giữ lại / Chuyển nơi khác / Đã loại bỏ.
+- Domain thuần `red-tag-rules` (chuyển trạng thái, hạn xem xét, tồn đọng). Service dán thẻ (BR-25: lưu ảnh qua `saveEvidence`, báo Trưởng đơn vị), chuyển chờ quyết định, quyết định xử lý kèm ngày thực tế (báo người dán, đóng cảnh báo liên quan).
+- BR-26: job `alerts` thêm pha `redtag`, cảnh báo `red_tag_backlog` cho đầu mối và trưởng đơn vị khi thẻ còn mở quá `red_tag_review_days`. Setting này để trống theo D2 nên mặc định không cảnh báo và màn hình hiện thông báo cho Quản trị.
+- Màn hình: **Thẻ đỏ** (tab Đang mở, Tồn đọng, Đã xử lý, Tất cả; lọc đơn vị, khu vực; bảng thẻ còn mở theo đơn vị), **Dán thẻ đỏ** cho điện thoại (camera sau, nén ảnh trên máy, chip lý do, nhớ khu vực bằng cookie), chi tiết thẻ (ảnh, thông tin, nút chờ quyết định, form quyết định).
+- Nhãn in A6 PDF `/api/red-tags/{id}/label` bằng `@react-pdf/renderer`, font Be Vietnam Pro (OFL, `assets/fonts`) để hiện đủ dấu tiếng Việt, có ảnh vật dụng và ô ký quyết định.
+- Menu **Thẻ đỏ** cho vai trò có quyền dán, quyết định hoặc xem dashboard. Quyền xem ảnh thẻ đỏ theo đơn vị.
+- Dữ liệu mẫu: 4 thẻ ở Khoa Nhiệt (mới dán, chờ quyết định, đã loại bỏ), ngày dán lùi về trước.
+- Hướng dẫn: `docs/user-guide/the-do.md`.
+**File chính:** `src/server/db/schema/red-tags.ts`, `src/server/domain/red-tags/red-tag-rules.ts`, `src/server/services/red-tags.ts`, `src/server/actions/red-tags.ts`, `src/server/pdf/red-tag-label.tsx`, `src/app/api/red-tags/[id]/label/route.ts`, `src/app/(app)/red-tags/**`, `src/components/red-tags/red-tag-form.tsx`, `src/server/seed/demo-red-tags.ts`.
+**Migration mới:** `0012_red_tags.sql`.
+**Test:** 131 pass / 0 fail. Mới: 4 test domain; 3 test tích hợp: dán thẻ thiếu ảnh bị chặn, đơn vị khác bị chặn và không thấy thẻ, mã thẻ, thông báo, nhật ký; chờ quyết định rồi quyết định, thành viên và trưởng đơn vị khác không quyết định được, ngày xử lý trước ngày dán hoặc sau hôm nay bị chặn, quyết định một lần; hạn để trống không cảnh báo, hạn 14 ngày cảnh báo đúng ngày thứ 15, quét hai lần không trùng, quyết định thì cảnh báo đóng. `pnpm db:reset`, `lint`, `typecheck`, `build`: qua. Chạy `next start`: trưởng khoa và thành viên Khoa Nhiệt mở được 3 màn hình, nhãn PDF trả về đúng dấu; quản trị và kiểm tra viên bị 403, kiểm tra viên lấy nhãn bị 404; Ban Điều phối thấy thông báo D2 và bảng theo đơn vị.
+**Quyết định kỹ thuật đã đưa ra:**
+- Tồn đọng là cờ tính từ ngày dán và setting, không lưu trạng thái riêng; khi chưa chốt D2 thì không có thẻ tồn đọng.
+- Số thứ tự thẻ chạy liên tục qua các năm (sequence chung), tiền tố là năm dán.
+- Quyết định xử lý ghi một lần, không sửa; muốn đổi thì dán thẻ mới.
+**Còn tồn:** Chưa có con số `red_tag_review_days` (D2). Dashboard đếm thẻ đỏ làm ở P08.
 
 ### P06 - Việc khắc phục, phúc tra, cảnh báo lõi - 2026-12-14
 **Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)

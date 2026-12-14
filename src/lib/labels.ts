@@ -303,3 +303,28 @@ export const ALERT_LEVELS = ["remind", "warning", "escalated"] as const;
 export type AlertLevel = (typeof ALERT_LEVELS)[number];
 export const alertLevelLabels: Record<AlertLevel, string> = { remind: "NHẮC", warning: "CẢNH BÁO", escalated: "LEO THANG" };
 export const alertLevelClass: Record<AlertLevel, string> = { remind: "lvl-1", warning: "lvl-2", escalated: "lvl-3" };
+
+export const RED_TAG_STATUSES = ["tagged", "pending_decision", "keep", "relocate", "disposed"] as const;
+export type RedTagStatusCode = (typeof RED_TAG_STATUSES)[number];
+export const redTagStatusLabels: Record<RedTagStatusCode, string> = {
+  tagged: "Mới dán",
+  pending_decision: "Chờ quyết định",
+  keep: "Giữ lại",
+  relocate: "Chuyển nơi khác",
+  disposed: "Đã loại bỏ",
+};
+export const redTagStatusPill: Record<RedTagStatusCode, string> = {
+  tagged: "pill-soon",
+  pending_decision: "pill-violet",
+  keep: "pill-tot",
+  relocate: "pill-tot",
+  disposed: "pill-done",
+};
+export const RED_TAG_DECISIONS = ["keep", "relocate", "dispose"] as const;
+export const redTagDecisionLabels: Record<(typeof RED_TAG_DECISIONS)[number], string> = {
+  keep: "Giữ lại",
+  relocate: "Chuyển nơi khác",
+  dispose: "Loại bỏ",
+};
+/** Lý do hay gặp để chọn nhanh khi dán thẻ trên điện thoại. */
+export const RED_TAG_REASONS = ["Hỏng, chờ sửa", "Không dùng đến", "Thừa so với nhu cầu", "Không rõ chủ sở hữu", "Hết hạn sử dụng"] as const;

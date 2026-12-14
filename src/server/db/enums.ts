@@ -77,3 +77,6 @@ export const alertTypeEnum = pgEnum("alert_type", [
 ]);
 export const alertLevelEnum = pgEnum("alert_level", ["remind", "warning", "escalated"]);
 export const alertStatusEnum = pgEnum("alert_status", ["open", "resolved"]);
+/** BR-25: tagged → pending_decision → keep | relocate | disposed. */
+export const redTagStatusEnum = pgEnum("red_tag_status", ["tagged", "pending_decision", "keep", "relocate", "disposed"]);
+export const redTagDecisionEnum = pgEnum("red_tag_decision", ["keep", "relocate", "dispose"]);

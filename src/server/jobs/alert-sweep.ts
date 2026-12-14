@@ -8,6 +8,7 @@ import {
   areas,
   assessments,
   correctiveActions,
+  redTags,
   cycleCriteriaSets,
   cycleUnits,
   cycles,
@@ -20,9 +21,11 @@ import { escalationFor, type EscalationStage, type RecipientGroup } from "@/serv
 import { unitUsersWithRoles, usersWithRoles } from "@/server/notify/notify";
 import { raiseAlert } from "@/server/services/alerts";
 import { correctiveDueBatch } from "@/server/services/corrective";
+import { redTagBacklogBatch } from "@/server/services/red-tags";
+import { redTagReviewDue } from "@/server/domain/red-tags/red-tag-rules";
 import { readSetting } from "@/server/settings/get-setting";
 
-export type SweepPhase = "resolve" | "corrective" | "self" | "scorer" | "done";
+export type SweepPhase = "resolve" | "corrective" | "self" | "scorer" | "redtag" | "done";
 export interface SweepCursor {
   phase: SweepPhase;
   lastId: string | null;
@@ -36,7 +39,7 @@ export interface SweepOptions {
   saveCursor?: (c: SweepCursor, processed: number) => Promise<void>;
 }
 
-const PHASES: SweepPhase[] = ["resolve", "corrective", "self", "scorer", "done"];
+const PHASES: SweepPhase[] = ["resolve", "corrective", "self", "scorer", "redtag", "done"];
 
 function dueText(stage: EscalationStage, due: string) {
   if (stage.daysOverdue < 0) return `còn ${-stage.daysOverdue} ngày (hạn ${fmtVN(due)})`;
@@ -81,7 +84,18 @@ async function resolvePhase(conn: DbOrTx) {
       ),
     )
     .returning({ id: alerts.id });
-  return r1.length;
+  const r2 = await conn
+    .update(alerts)
+    .set({ status: "resolved", resolvedAt: new Date() })
+    .where(
+      and(
+        eq(alerts.status, "open"),
+        eq(alerts.subjectType, "red_tag"),
+        inArray(alerts.subjectId, conn.select({ id: redTags.id }).from(redTags).where(notInArray(redTags.status, ["tagged", "pending_decision"]))),
+      ),
+    )
+    .returning({ id: alerts.id });
+  return r1.length + r2.length;
 }
 
 /** Số khu vực của đơn vị trong chu kỳ chưa nộp tự đánh giá. */
@@ -114,6 +128,7 @@ export async function runAlertSweep(runDate: string, opts: SweepOptions = {}) {
   const cfg = {
     remindBeforeDays: await readSetting("remind_before_days", conn),
     escalateAfterDays: await readSetting("escalate_after_days", conn),
+    redTagReviewDays: await readSetting("red_tag_review_days", conn),
   };
   const horizon = addDaysISO(runDate, cfg.remindBeforeDays);
   const coords: { ids?: string[] } = {};
@@ -257,7 +272,31 @@ export async function runAlertSweep(runDate: string, opts: SweepOptions = {}) {
         if (id) raised++;
         processed++;
       }
-      cursor = rows.length < batch ? { phase: "done", lastId: null } : { phase: "scorer", lastId: rows[rows.length - 1]!.id };
+      cursor = rows.length < batch ? { phase: "redtag", lastId: null } : { phase: "scorer", lastId: rows[rows.length - 1]!.id };
+    } else if (cursor.phase === "redtag") {
+      // BR-26: chưa chốt red_tag_review_days (null) thì không phát cảnh báo tồn đọng.
+      const rows = await redTagBacklogBatch(conn, runDate, cfg.redTagReviewDays, cursor.lastId, batch);
+      for (const r of rows) {
+        const due = redTagReviewDue(r.taggedOn, cfg.redTagReviewDays)!;
+        const recipients = (await unitUsersWithRoles(conn, [r.unitId], ["unit_focal", "unit_head"])).map((p) => p.id);
+        const id = await raiseAlert(conn, {
+          type: "red_tag_backlog",
+          level: "warning",
+          stage: "overdue",
+          subjectType: "red_tag",
+          subjectId: r.id,
+          unitId: r.unitId,
+          areaId: r.areaId,
+          message: `Thẻ đỏ ${r.code} (${r.itemName}) tại ${r.areaName} quá hạn xem xét ${fmtVN(due)}`,
+          dueReferenceOn: due,
+          recipients,
+          link: `/red-tags/${r.id}`,
+          isDemo: r.isDemo,
+        });
+        if (id) raised++;
+        processed++;
+      }
+      cursor = rows.length < batch ? { phase: "done", lastId: null } : { phase: "redtag", lastId: rows[rows.length - 1]!.id };
     }
     if (cursor.phase !== "done" && outOfTime()) {
       await opts.saveCursor?.(cursor, processed);

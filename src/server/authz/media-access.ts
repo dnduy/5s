@@ -47,7 +47,7 @@ export async function canViewMedia(actor: ActorLike | null, m: MediaRow, conn: D
   if (!actor.unitId) return false;
   const unitScoped =
     orgViewScope(actor) === "unit" ||
-    (["self_assessment.edit", "self_assessment.submit", "self_assessment.confirm", "dashboard.unit", "corrective.update"] as const).some(
+    (["self_assessment.edit", "self_assessment.submit", "self_assessment.confirm", "dashboard.unit", "corrective.update", "red_tags.create"] as const).some(
       (p) => scopeOf(actor, p) === "unit",
     );
   if (!unitScoped) return false;

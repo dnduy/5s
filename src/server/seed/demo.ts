@@ -8,6 +8,7 @@ import { seedDemoAssessments } from "./demo-assessments";
 import { seedDemoInspections } from "./demo-inspections";
 import { seedDemoCycle } from "./demo-cycle";
 import { seedDemoCorrective } from "./demo-corrective";
+import { seedDemoRedTags } from "./demo-red-tags";
 
 export const DEMO_PASSWORD = "password";
 
@@ -73,4 +74,6 @@ export async function seedDemo(conn: DbOrTx): Promise<void> {
     auditor: ids.get("auditor"),
     unit_focal: ids.get("unit_focal"),
   });
+  // P07: thẻ đỏ mẫu ở Khoa Nhiệt (mới dán, chờ quyết định, đã loại bỏ).
+  await seedDemoRedTags(conn, { unit_focal: ids.get("unit_focal"), unit_head: ids.get("unit_head") });
 }
