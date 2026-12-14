@@ -13,7 +13,7 @@ describe("Menu theo 7 vai trò (docs/05, P01)", () => {
   it("mỗi vai trò thấy đúng các mục", () => {
     const expected: Record<RoleCode, string[]> = {
       admin: ["/", "/units", "/areas", "/config-warnings", "/admin/users", "/admin/settings", "/audit"],
-      coordinator: ["/", "/units", "/areas", "/config-warnings", "/audit"],
+      coordinator: ["/", "/units", "/areas", "/config-warnings", "/criteria", "/audit"],
       unit_head: ["/", "/units", "/areas", "/config-warnings"],
       unit_focal: ["/", "/units", "/areas", "/config-warnings"],
       auditor: ["/"],

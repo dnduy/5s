@@ -116,3 +116,37 @@ export const PEER_GROUP_LABELS: Record<string, string> = {
   public: "Khu vực công cộng",
   sport: "Sân thể chất",
 };
+
+// ---------- P02: bộ tiêu chí ----------
+export const CRITERIA_SET_STATUSES = ["draft", "locked"] as const;
+export type CriteriaSetStatus = (typeof CRITERIA_SET_STATUSES)[number];
+export const criteriaSetStatusLabels: Record<CriteriaSetStatus, string> = {
+  draft: "Bản nháp",
+  locked: "Đã khóa",
+};
+
+export const FIVE_S = ["S1", "S2", "S3", "S4", "S5"] as const;
+export type FiveS = (typeof FIVE_S)[number];
+export const fiveSLabels: Record<FiveS, string> = {
+  S1: "S1 Sàng lọc",
+  S2: "S2 Sắp xếp",
+  S3: "S3 Sạch sẽ",
+  S4: "S4 Săn sóc",
+  S5: "S5 Sẵn sàng",
+};
+/** Màu nhóm S lấy theo bản demo. */
+export const fiveSColors: Record<FiveS, string> = {
+  S1: "#BE3A2B",
+  S2: "#D97A06",
+  S3: "#0E7C7B",
+  S4: "#2563A8",
+  S5: "#5B4A8A",
+};
+
+export const SEVERITIES = ["safety", "housekeeping", "procurement"] as const;
+export type Severity = (typeof SEVERITIES)[number];
+export const severityLabels: Record<Severity, string> = {
+  safety: "An toàn",
+  housekeeping: "Ngăn nắp, vệ sinh",
+  procurement: "Cần mua sắm, sửa chữa",
+};

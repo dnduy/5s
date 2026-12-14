@@ -8,7 +8,7 @@
 |---|---|---|---|---|
 | P00 | Khởi tạo, nền móng | ⚠ Hoàn thành có tồn | 2026-12-14 | Tự rà theo R1 |
 | P01 | Người dùng, đơn vị, khu vực | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
-| P02 | Bộ tiêu chí, import | ☐ | | |
+| P02 | Bộ tiêu chí, import | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P03 | Chu kỳ, kế hoạch | ☐ | | |
 | P04 | Engine điểm, tự đánh giá | ☐ | | |
 | P05 | Kiểm tra, kiểm tra chéo | ☐ | | |
@@ -25,6 +25,25 @@ Trạng thái dùng: ☐ Chưa làm / ◐ Đang làm / ☑ Hoàn thành / ⚠ Ho
 ---
 
 ## Nhật ký giai đoạn (thêm mới lên trên)
+
+### P02 - Bộ tiêu chí, checklist, import Excel - 2026-12-14
+**Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)
+**Đã làm:**
+- Bảng `criteria_sets`, `criteria`; pgEnum `criteria_set_status`, `five_s`, `severity`; FK `media.criterion_id`.
+- BR-08 chặn 2 lớp: service khóa hàng `FOR UPDATE` rồi từ chối nếu bộ đã khóa; trigger Postgres `criteria_locked_guard` chặn INSERT/UPDATE/DELETE tiêu chí của bộ `locked`, trigger `criteria_sets_locked_guard` chặn mở khóa, đổi thông tin hoặc xóa bộ đã khóa.
+- Màn hình Ban Điều phối: danh sách phiên bản theo 9 loại khu vực, tạo, nhân bản (copy tiêu chí và ảnh mẫu), khóa, xóa bản nháp; sửa tiêu chí (mã, nhóm suy từ mã, nội dung, điểm tối đa, trọng số, ghi chú, severity, so với kỳ trước, xác nhận liên đơn vị); ảnh mẫu đạt/không đạt qua EvidenceStorage; sắp xếp kéo thả trong nhóm S (có nút lên/xuống cho điện thoại); cảnh báo BR-09 > 40 tiêu chí; xem trước checklist dạng điện thoại theo giao diện bản demo.
+- Import Excel: `src/config/criteria-import.ts`, `src/server/services/criteria-import.ts` (tự tìm dòng tiêu đề, bỏ sheet Tổng hợp, bỏ dòng nhóm/tổng, suy nhóm S, `compares_previous`, severity theo từ khóa, đối chiếu số kỳ vọng, transaction, chạy thử), `scripts/import-criteria.ts` in bảng duyệt; màn hình `/criteria/import` dùng chung hàm.
+- Dữ liệu mẫu: 9 bộ `DEMO-HK1-2026-2027`, 152 tiêu chí "[DỮ LIỆU MẪU]". Mã trùng bản demo HTML dùng lại nội dung demo, còn lại "[DỮ LIỆU MẪU] Tiêu chí Sxx - chờ import"; mỗi bộ đúng 1 S53 so với kỳ trước; xưởng và PTN có tiêu chí An toàn.
+- Hướng dẫn `docs/user-guide/import-tieu-chi.md`.
+**File chính:** `src/server/db/schema/criteria.ts`, `src/server/services/criteria.ts`, `src/server/services/criteria-import.ts`, `src/server/domain/criteria/infer.ts`, `src/server/seed/demo-criteria.ts`, `src/server/actions/criteria.ts`, `src/app/(app)/criteria/**`, `src/components/criteria/*`, `tests/Fixtures/*`.
+**Migration mới:** `0003_criteria.sql`, `0004_criteria_lock_guard.sql`.
+**Test:** 43 pass / 0 fail. Mới: BR-08 chặn ở service và ở trigger (kể cả mở khóa, xóa bộ khóa); nhân bản độc lập; quyền chỉ Ban Điều phối; mã trùng/sai dạng; sắp xếp; BR-09 cảnh báo; importer với fixture Excel (bỏ Tổng hợp, đếm 6/4, nhóm, An toàn, so với kỳ trước, chạy thử không ghi, nhãn trùng bị từ chối); seed mẫu đúng 152 và idempotent; suy luận từ khóa, BR-02 điểm 0 thành N/A. `db:reset`, `lint`, `typecheck`, `build`: qua. Chạy thử `next start`: Ban Điều phối mở được 5 màn hình bộ tiêu chí; đầu mối và quản trị bị 403.
+**Quyết định kỹ thuật đã đưa ra:**
+- Ảnh mẫu khi nhân bản dùng chung bản ghi media (ảnh bất biến), không chép file.
+- Quản trị hệ thống không có quyền `criteria.manage` theo docs/05, nên không vào được Bộ tiêu chí.
+- Nhãn phiên bản không trùng trong cùng loại khu vực.
+**Còn tồn:** chưa có file Excel thật của nhà trường; tên sheet và tên cột trong config là dự đoán, cần chỉnh khi có file.
+**Cần chủ dự án quyết:** D3, D4 vẫn mở (đã làm theo đề xuất mặc định).
 
 ### P01 - Người dùng, phân quyền, đơn vị, khu vực - 2026-12-14
 **Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)

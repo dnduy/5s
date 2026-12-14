@@ -34,6 +34,10 @@ export const NAV: NavGroup[] = [
     ],
   },
   {
+    label: "Thiết lập 5S",
+    items: [{ href: "/criteria", label: "Bộ tiêu chí", icon: "list-checks", perm: ["criteria.manage"] }],
+  },
+  {
     label: "Quản trị",
     items: [
       { href: "/admin/users", label: "Người dùng", icon: "users", perm: ["users.manage"] },

@@ -81,4 +81,6 @@ export const AUDIT_TYPE_LABELS: Record<string, string> = {
   area: "Khu vực",
   area_assignment: "Người phụ trách khu vực",
   setting: "Tham số",
+  criteria_set: "Bộ tiêu chí",
+  criterion: "Tiêu chí",
 };

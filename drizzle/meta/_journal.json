@@ -22,6 +22,20 @@
       "when": 1797216275814,
       "tag": "0002_org_rbac",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1797217191699,
+      "tag": "0003_criteria",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797217192594,
+      "tag": "0004_criteria_lock_guard",
+      "breakpoints": true
     }
   ]
 }

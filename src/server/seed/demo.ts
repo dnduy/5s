@@ -3,6 +3,7 @@ import type { DbOrTx } from "@/server/db";
 import { units, user } from "@/server/db/schema";
 import { grantRoleByCode } from "@/server/services/roles";
 import { createUserWithPassword } from "@/server/services/user-accounts";
+import { seedDemoCriteria } from "./demo-criteria";
 
 export const DEMO_PASSWORD = "password";
 
@@ -42,4 +43,6 @@ export async function seedDemo(conn: DbOrTx): Promise<void> {
       .update(units)
       .set({ headUserId: ids.get("unit_head")!, coordinatorUserId: ids.get("unit_focal")! })
       .where(eq(units.id, nhiet));
+  // P02: 9 bộ tiêu chí giả, 152 tiêu chí, nhãn [DỮ LIỆU MẪU].
+  await seedDemoCriteria(conn, ids.get("coordinator") ?? null);
 }
