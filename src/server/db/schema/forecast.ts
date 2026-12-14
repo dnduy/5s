@@ -1,5 +1,18 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, jsonb, numeric, pgTable, smallint, text, timestamp, unique, uuid, varchar } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  index,
+  jsonb,
+  numeric,
+  pgTable,
+  smallint,
+  text,
+  timestamp,
+  unique,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
 import { classificationEnum, fiveSEnum, forecastScopeEnum } from "../enums";
 import { createdAt, id } from "./_common";
 import { criteria } from "./criteria";
@@ -38,7 +51,10 @@ export const forecasts = pgTable(
     generatedAt: timestamp("generated_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
-    unique("forecasts_uq").on(t.basedOnCycleId, t.scope, t.unitId, t.areaId, t.peerGroup, t.fiveSGroup).nullsNotDistinct(),
+    index("forecasts_cycle_idx").on(t.cycleId),
+    unique("forecasts_uq")
+      .on(t.basedOnCycleId, t.scope, t.unitId, t.areaId, t.peerGroup, t.fiveSGroup)
+      .nullsNotDistinct(),
     index("forecasts_unit_idx").on(t.unitId, t.basedOnCycleId),
     index("forecasts_area_idx").on(t.areaId),
     check("forecasts_scope_ck", sql`(${t.scope} = 'area') = (${t.areaId} is not null)`),
@@ -78,6 +94,7 @@ export const riskCriteria = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    index("risk_criteria_area_idx").on(t.areaId),
     unique("risk_criteria_uq").on(t.cycleId, t.areaId, t.criterionCode),
     index("risk_criteria_unit_idx").on(t.unitId, t.cycleId),
     check("risk_criteria_count_ck", sql`${t.consecutiveFailCount} >= 2`),

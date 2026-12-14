@@ -1,5 +1,16 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, date, index, pgSequence, pgTable, text, timestamp, uuid, varchar } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  date,
+  index,
+  pgSequence,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
 import { redTagDecisionEnum, redTagStatusEnum } from "../enums";
 import { createdAt, id, updatedAt } from "./_common";
 import { user } from "./auth";
@@ -41,6 +52,7 @@ export const redTags = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
+    index("red_tags_status_idx").on(t.status),
     index("red_tags_unit_status_idx").on(t.unitId, t.status),
     index("red_tags_area_idx").on(t.areaId),
     check(

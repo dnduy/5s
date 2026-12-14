@@ -18,13 +18,36 @@
 | P09 | Hướng dẫn, thông báo | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P10 | Đào tạo nội bộ | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P11 | Dự báo | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
-| P12 | Hoàn thiện, triển khai | ☐ | | |
+| P12 | Hoàn thiện, triển khai | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 
 Trạng thái dùng: ☐ Chưa làm / ◐ Đang làm / ☑ Hoàn thành / ⚠ Hoàn thành có tồn.
 
 ---
 
 ## Nhật ký giai đoạn (thêm mới lên trên)
+
+### P12 - Hoàn thiện, bảo mật, kiểm thử trọn chu kỳ, tài liệu triển khai - 2026-12-14
+**Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)
+**Đã làm:**
+- Test tích hợp trọn chu kỳ 9 bước UAT ở tầng service (`tests/integration/end-to-end-cycle.test.ts`).
+- Playwright: `playwright.config.ts` (máy 375px, iPhone 13) và `e2e/uat-mobile.spec.ts` (chấm 1 điểm tiêu chí an toàn có ảnh, khắc phục, duyệt, phúc tra làm lại rồi đóng, không cuộn ngang ở 5 vai trò).
+- `docs/br-coverage.md` (BR-01 đến BR-36 ánh xạ sang test, 36/36), `docs/uat-checklist.md`.
+- Header bảo mật trong `next.config.ts` (CSP, X-Frame-Options, nosniff, Referrer-Policy, Permissions-Policy, HSTS ở Production).
+- Khóa tài khoản sau `login_max_failed` lần sai liên tiếp (setting mới, mặc định 5, 0 là không khóa); ghi audit `lock`; Quản trị mở lại thì đếm về 0.
+- Index cho các truy vấn dashboard, danh sách khắc phục, cảnh báo (migration `0018`); `vercel.json` chọn vùng `sin1`.
+- Script `pnpm backup:blob` tải ảnh trên Vercel Blob về máy.
+- `docs/deploy.md` (Neon, Vercel, biến môi trường, migrate trước khi promote, cron, giới hạn gói, sao lưu, checklist go-live) và hướng dẫn sử dụng 7 vai trò trong `docs/user-guide/`.
+**File chính:** `src/server/services/login-guard.ts`, `src/server/auth/index.ts`, `next.config.ts`, `src/server/db/schema/*`, `e2e/*`, `scripts/backup-blob.ts`, `docs/deploy.md`, `docs/user-guide/*`.
+**Migration mới:** `0018_p12_indexes.sql`.
+**Test:** 170 pass / 0 fail (28 file); `pnpm lint`, `pnpm typecheck`, `pnpm build`: qua. Chạy thử bằng `next start`: đủ header bảo mật; sai mật khẩu 5 lần thì tài khoản bị khóa, mật khẩu đúng sau đó bị từ chối, có dòng audit `lock`; lỗi 403 sai origin và 429 không bị đếm.
+**Quyết định kỹ thuật đã đưa ra:** khóa nghĩa là `is_active=false`, Quản trị mở lại; chỉ đếm lần đăng nhập sai mật khẩu (lỗi UNAUTHORIZED); cache dashboard để sau vì dữ liệu nhỏ và cần số liệu tức thời sau khi chấm.
+**Còn tồn (chưa làm được, lý do):**
+- Chưa chạy Playwright e2e: môi trường này không tải trình duyệt; chạy trên máy chủ dự án theo `docs/uat-checklist.md`. Các mục "kiểm tra 375px" còn tồn ở các giai đoạn trước nay nằm trong spec này.
+- Chưa có ảnh chụp màn hình trong hướng dẫn sử dụng, logo PWA thật, số đo cold start (bảng chừa trống trong `docs/deploy.md`).
+- Chưa deploy Vercel/Neon theo dặn của chủ dự án.
+**Cần chủ dự án quyết (đã ghi D-xx trong docs/10):**
+- Giới hạn đăng nhập 5 lần/phút tính theo IP: nếu cả trường dùng chung IP thì nên nâng (xem `docs/deploy.md` mục 6).
+- Các mục D2, D9, D10, D11 và tham số dự báo đã nêu ở các giai đoạn trước.
 
 ### P11 - Dự báo, lỗi lặp, cảnh báo tụt điểm - 2026-12-14
 **Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)
@@ -283,5 +306,5 @@ Trạng thái dùng: ☐ Chưa làm / ◐ Đang làm / ☑ Hoàn thành / ⚠ Ho
 **Quyết định kỹ thuật đã đưa ra:** ghi ở docs/02 mục 1.1 (driver `pg` cho Postgres thường, `proxy.ts` của Next 16, ảnh lưu đĩa khi chạy local, UI theo bản demo thay shadcn CLI, màu xanh lá của bản demo).
 **Còn tồn (chưa làm được, lý do):**
 - Chưa deploy Preview lên Vercel/Neon: chủ dự án dặn không tạo tài nguyên Vercel/Neon; đã kiểm thử trên Postgres 16 local. Hướng dẫn deploy viết ở P12 (`docs/deploy.md`).
-- `failed_login_count` chưa tăng khi đăng nhập sai (Better Auth chưa có hook lỗi đăng nhập); đang chặn dò mật khẩu bằng rate limit 5 lần/phút.
+- `failed_login_count` chưa tăng khi đăng nhập sai (Better Auth chưa có hook lỗi đăng nhập); đang chặn dò mật khẩu bằng rate limit 5 lần/phút. **Đã xử lý ở P12** (hook sau đăng nhập, setting `login_max_failed`).
 **Cần chủ dự án quyết (đã ghi D-xx trong docs/10):** không có mục mới.

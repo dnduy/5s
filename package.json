@@ -18,7 +18,8 @@
     "db:seed": "tsx scripts/seed.ts && tsx scripts/seed-demo.ts",
     "db:reset": "tsx scripts/db-reset.ts",
     "criteria:import": "tsx scripts/import-criteria.ts",
-    "job": "tsx scripts/run-job.ts"
+    "job": "tsx scripts/run-job.ts",
+    "backup:blob": "tsx scripts/backup-blob.ts"
   },
   "dependencies": {
     "@hookform/resolvers": "^7.0.16",

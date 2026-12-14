@@ -70,14 +70,21 @@ export const correctiveActions = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
+    index("corrective_actions_assessment_idx").on(t.assessmentId),
+    index("corrective_actions_due_idx").on(t.dueOn),
     // BR-18: mỗi (khu vực, tiêu chí, kỳ) tối đa 1 yêu cầu đang mở.
-    uniqueIndex("corrective_open_uq").on(t.areaId, t.criterionId, t.cycleId).where(sql`${t.status} <> 'closed'`),
+    uniqueIndex("corrective_open_uq")
+      .on(t.areaId, t.criterionId, t.cycleId)
+      .where(sql`${t.status} <> 'closed'`),
     // BR-21, BR-36: đóng phải có người đóng, ngày hoàn thành thực tế.
     check(
       "corrective_closed_ck",
       sql`${t.status} <> 'closed' or (${t.closedBy} is not null and ${t.closedAt} is not null and ${t.actualCompletedOn} is not null)`,
     ),
-    check("corrective_closer_ck", sql`${t.closedBy} is null or ${t.closedBy} is distinct from ${t.responsibleUserId}`),
+    check(
+      "corrective_closer_ck",
+      sql`${t.closedBy} is null or ${t.closedBy} is distinct from ${t.responsibleUserId}`,
+    ),
     check("corrective_due_ck", sql`${t.severity} = 'procurement' or ${t.dueOn} is not null`),
     index("corrective_unit_status_idx").on(t.unitId, t.status),
     index("corrective_cycle_idx").on(t.cycleId, t.status),

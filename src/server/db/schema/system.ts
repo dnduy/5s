@@ -72,7 +72,10 @@ export const media = pgTable(
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
-  (t) => [index("media_context_sha_idx").on(t.areaId, t.cycleId, t.criterionId, t.sha256)],
+  (t) => [
+    index("media_cycle_idx").on(t.cycleId),
+    index("media_context_sha_idx").on(t.areaId, t.cycleId, t.criterionId, t.sha256),
+  ],
 );
 
 export const jobRuns = pgTable(
@@ -90,4 +93,3 @@ export const jobRuns = pgTable(
   },
   (t) => [unique("job_runs_job_date_uq").on(t.job, t.runDate)],
 );
-

@@ -119,6 +119,8 @@ export const unitPlans = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
+    index("unit_plans_unit_idx").on(t.unitId),
+    index("unit_plans_status_idx").on(t.status),
     unique("unit_plans_uq").on(t.cycleId, t.unitId),
     check("unit_plans_approved_ck", sql`${t.status} <> 'approved' or ${t.approvedAt} is not null`),
   ],
@@ -141,7 +143,10 @@ export const planSchedules = pgTable(
     createdBy: uuid("created_by").references(() => user.id),
     createdAt: createdAt(),
   },
-  (t) => [index("plan_schedules_plan_idx").on(t.unitPlanId, t.scheduledOn), index("plan_schedules_area_idx").on(t.areaId)],
+  (t) => [
+    index("plan_schedules_plan_idx").on(t.unitPlanId, t.scheduledOn),
+    index("plan_schedules_area_idx").on(t.areaId),
+  ],
 );
 
 /** Nhật ký 5S hằng ngày (5 phút đầu/cuối buổi). Không tính điểm (D12). */

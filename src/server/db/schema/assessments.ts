@@ -91,6 +91,8 @@ export const assessments = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
+    index("assessments_area_idx").on(t.areaId),
+    index("assessments_status_idx").on(t.status),
     check(
       "assessments_status_ck",
       sql`(${t.kind} = 'self' and ${t.status} in ('draft','submitted','pending_review','approved','returned'))
@@ -98,12 +100,16 @@ export const assessments = pgTable(
     ),
     check("assessments_type_ck", sql`(${t.kind} = 'inspection') = (${t.inspectionType} is not null)`),
     check("assessments_score_ck", sql`${t.score} is null or ${t.score} between 0 and 100`),
-    uniqueIndex("assessments_self_uq").on(t.cycleId, t.areaId).where(sql`${t.kind} = 'self'`),
+    uniqueIndex("assessments_self_uq")
+      .on(t.cycleId, t.areaId)
+      .where(sql`${t.kind} = 'self'`),
     index("assessments_cycle_idx").on(t.cycleId, t.kind, t.status),
     index("assessments_round_idx").on(t.inspectionRoundId),
     check("assessments_round_ck", sql`${t.kind} = 'inspection' or ${t.inspectionRoundId} is null`),
     // Mỗi đợt kiểm tra chỉ có một phiếu cho một khu vực.
-    uniqueIndex("assessments_round_area_uq").on(t.inspectionRoundId, t.areaId).where(sql`${t.kind} = 'inspection'`),
+    uniqueIndex("assessments_round_area_uq")
+      .on(t.inspectionRoundId, t.areaId)
+      .where(sql`${t.kind} = 'inspection'`),
   ],
 );
 

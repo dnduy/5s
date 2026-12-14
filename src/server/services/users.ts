@@ -26,11 +26,19 @@ export async function listUsers(conn: DbOrTx, actor: ActorLike, f: UserFilters =
   const conds: (SQL | undefined)[] = [
     f.unitId ? eq(user.unitId, f.unitId) : undefined,
     f.q ? or(ilike(user.name, `%${f.q}%`), ilike(user.email, `%${f.q}%`)) : undefined,
-    f.status === "locked" ? eq(user.isActive, false) : f.status === "all" ? undefined : eq(user.isActive, true),
+    f.status === "locked"
+      ? eq(user.isActive, false)
+      : f.status === "all"
+        ? undefined
+        : eq(user.isActive, true),
   ];
   if (f.role) {
     const r = await conn.query.roles.findFirst({ where: eq(roles.code, f.role) });
-    const ids = r ? (await conn.select({ id: userRoles.userId }).from(userRoles).where(eq(userRoles.roleId, r.id))).map((x) => x.id) : [];
+    const ids = r
+      ? (await conn.select({ id: userRoles.userId }).from(userRoles).where(eq(userRoles.roleId, r.id))).map(
+          (x) => x.id,
+        )
+      : [];
     conds.push(ids.length ? inArray(user.id, ids) : eq(user.id, "00000000-0000-0000-0000-000000000000"));
   }
   const rows = await conn
@@ -56,7 +64,12 @@ export async function listUsers(conn: DbOrTx, actor: ActorLike, f: UserFilters =
         .select({ userId: userRoles.userId, code: roles.code })
         .from(userRoles)
         .innerJoin(roles, eq(roles.id, userRoles.roleId))
-        .where(inArray(userRoles.userId, rows.map((r) => r.id)))
+        .where(
+          inArray(
+            userRoles.userId,
+            rows.map((r) => r.id),
+          ),
+        )
     : [];
   const byUser = new Map<string, RoleCode[]>();
   for (const r of roleRows) byUser.set(r.userId, [...(byUser.get(r.userId) ?? []), r.code as RoleCode]);
@@ -142,7 +155,12 @@ export const userUpdateSchema = z.object({
   isActive: z.boolean(),
 });
 
-export async function updateUser(tx: DbOrTx, actor: ActorLike, userId: string, input: z.input<typeof userUpdateSchema>) {
+export async function updateUser(
+  tx: DbOrTx,
+  actor: ActorLike,
+  userId: string,
+  input: z.input<typeof userUpdateSchema>,
+) {
   assertCan(actor, "users.manage");
   const v = userUpdateSchema.parse(input);
   const before = await tx.query.user.findFirst({ where: eq(user.id, userId) });
@@ -150,7 +168,17 @@ export async function updateUser(tx: DbOrTx, actor: ActorLike, userId: string, i
   if (userId === actor.id && !v.isActive) throw new ValidationError("Không thể tự khóa tài khoản của mình.");
   if (userId === actor.id && !v.roles.includes("admin") && (await isAdmin(tx, userId)))
     throw new ValidationError("Không thể tự gỡ vai trò quản trị của mình.");
-  await tx.update(user).set({ name: v.name, unitId: v.unitId, phone: v.phone, isActive: v.isActive }).where(eq(user.id, userId));
+  await tx
+    .update(user)
+    .set({
+      name: v.name,
+      unitId: v.unitId,
+      phone: v.phone,
+      isActive: v.isActive,
+      // Mở khóa thì đặt lại bộ đếm đăng nhập sai (P12).
+      ...(!before.isActive && v.isActive ? { failedLoginCount: 0 } : {}),
+    })
+    .where(eq(user.id, userId));
   const changed = {
     name: v.name,
     unitId: v.unitId,
@@ -186,5 +214,11 @@ export async function resetUserPassword(tx: DbOrTx, actor: ActorLike, userId: st
   if (!u) throw new NotFoundError("Không tìm thấy người dùng.");
   await setPasswordHash(tx, userId, p, true);
   await tx.delete(session).where(eq(session.userId, userId));
-  await auditLog(tx, { userId: actor.id, action: "update", type: "user_password", id: userId, after: { reset: true } });
+  await auditLog(tx, {
+    userId: actor.id,
+    action: "update",
+    type: "user_password",
+    id: userId,
+    after: { reset: true },
+  });
 }

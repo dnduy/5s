@@ -33,6 +33,7 @@ export const SETTING_SCHEMAS: { [K in SettingKey]: z.ZodType } = {
     .min(1, "Cần ít nhất 1 mục.")
     .max(20, "Tối đa 20 mục."),
   self_assessment_default_days: posInt(),
+  login_max_failed: z.coerce.number().int().min(0).max(50),
 };
 
 /** Kiểu nhập trên màn hình: số, giờ, lựa chọn, hoặc JSON cho tham số có cấu trúc. */
@@ -54,6 +55,7 @@ export const SETTING_INPUT: Record<SettingKey, "number" | "nullable-number" | "t
   max_areas_per_person: "number",
   daily_log_items: "json",
   self_assessment_default_days: "number",
+  login_max_failed: "number",
 };
 
 export const OFFICIAL_SCORE_SOURCE_LABELS: Record<string, string> = {

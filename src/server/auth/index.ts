@@ -1,11 +1,13 @@
 import { betterAuth } from "better-auth";
 import { drizzleAdapter } from "better-auth/adapters/drizzle";
-import { APIError } from "better-auth/api";
+import { APIError, createAuthMiddleware, getIP } from "better-auth/api";
 import { nextCookies } from "better-auth/next-js";
 import { eq } from "drizzle-orm";
 import { db } from "@/server/db";
 import * as schema from "@/server/db/schema";
+import { logger } from "@/lib/logger";
 import { auditLog } from "@/server/audit/audit-logger";
+import { recordFailedLogin } from "@/server/services/login-guard";
 
 export const auth = betterAuth({
   appName: "HueIC 5S",
@@ -78,6 +80,27 @@ export const auth = betterAuth({
         },
       },
     },
+  },
+  hooks: {
+    // P12: đếm lần đăng nhập sai, khóa tài khoản theo tham số login_max_failed.
+    after: createAuthMiddleware(async (ctx) => {
+      if (ctx.path !== "/sign-in/email") return;
+      const r = ctx.context.returned;
+      // Chỉ đếm lần sai mật khẩu thật, không đếm lỗi khác (sai origin, quá tần suất, tài khoản đã khóa).
+      if (!(r instanceof APIError) || r.status !== "UNAUTHORIZED") return;
+      const email = (ctx.body as { email?: unknown } | undefined)?.email;
+      if (typeof email !== "string") return;
+      try {
+        await recordFailedLogin(email, {
+          ip: ctx.request ? (getIP(ctx.request, ctx.context.options) ?? null) : null,
+          userAgent: ctx.headers?.get("user-agent") ?? null,
+        });
+      } catch (e) {
+        logger.error("Không ghi được lần đăng nhập sai", {
+          error: e instanceof Error ? e.message : String(e),
+        });
+      }
+    }),
   },
   plugins: [nextCookies()],
 });

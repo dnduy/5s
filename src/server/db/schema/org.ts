@@ -85,8 +85,13 @@ export const areaAssignments = pgTable(
   (t) => [
     index("area_assignments_area_idx").on(t.areaId, t.effectiveFrom),
     index("area_assignments_user_idx").on(t.userId),
-    uniqueIndex("area_assignments_one_open_uq").on(t.areaId).where(sql`${t.effectiveTo} is null`),
-    check("area_assignments_range_chk", sql`${t.effectiveTo} is null or ${t.effectiveTo} >= ${t.effectiveFrom}`),
+    uniqueIndex("area_assignments_one_open_uq")
+      .on(t.areaId)
+      .where(sql`${t.effectiveTo} is null`),
+    check(
+      "area_assignments_range_chk",
+      sql`${t.effectiveTo} is null or ${t.effectiveTo} >= ${t.effectiveFrom}`,
+    ),
   ],
 );
 

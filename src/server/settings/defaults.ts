@@ -21,6 +21,8 @@ export interface SettingTypes {
   daily_log_items: string[];
   /** P03: số ngày tối thiểu từ ngày mở chu kỳ đến hạn tự đánh giá (gợi ý mặc định ở wizard). */
   self_assessment_default_days: number;
+  /** P12: khóa tài khoản sau số lần đăng nhập sai liên tiếp (0 = tắt). */
+  login_max_failed: number;
 }
 
 export const SETTING_DEFAULTS: SettingTypes = {
@@ -47,6 +49,7 @@ export const SETTING_DEFAULTS: SettingTypes = {
     "Đã tắt điện, nước, khí khi không sử dụng",
   ],
   self_assessment_default_days: 30,
+  login_max_failed: 5,
 };
 
 export type SettingKey = keyof SettingTypes;
@@ -72,4 +75,5 @@ export const SETTING_LABELS: Record<SettingKey, string> = {
   max_areas_per_person: "Số khu vực tối đa mỗi người phụ trách",
   daily_log_items: "Các mục kiểm tra 5 phút đầu/cuối buổi (nhật ký 5S)",
   self_assessment_default_days: "Hạn tự đánh giá gợi ý (số ngày từ khi mở chu kỳ)",
+  login_max_failed: "Khóa tài khoản sau số lần đăng nhập sai liên tiếp (0 = không khóa)",
 };

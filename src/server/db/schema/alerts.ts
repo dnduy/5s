@@ -1,5 +1,16 @@
 import { sql } from "drizzle-orm";
-import { boolean, date, index, jsonb, pgTable, text, timestamp, unique, uuid, varchar } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  date,
+  index,
+  jsonb,
+  pgTable,
+  text,
+  timestamp,
+  unique,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
 import { alertLevelEnum, alertStatusEnum, alertTypeEnum } from "../enums";
 import { createdAt, id, updatedAt } from "./_common";
 import { user } from "./auth";
@@ -27,6 +38,7 @@ export const alerts = pgTable(
     updatedAt: updatedAt(),
   },
   (t) => [
+    index("alerts_area_idx").on(t.areaId),
     index("alerts_subject_idx").on(t.subjectType, t.subjectId),
     index("alerts_status_idx").on(t.status, t.level),
     index("alerts_unit_idx").on(t.unitId, t.status),
@@ -45,10 +57,16 @@ export const alertRecipients = pgTable(
       .notNull()
       .references(() => user.id, { onDelete: "cascade" }),
     readAt: timestamp("read_at", { withTimezone: true }),
-    notifiedChannels: jsonb("notified_channels").$type<string[]>().notNull().default(sql`'[]'::jsonb`),
+    notifiedChannels: jsonb("notified_channels")
+      .$type<string[]>()
+      .notNull()
+      .default(sql`'[]'::jsonb`),
     createdAt: createdAt(),
   },
-  (t) => [unique("alert_recipients_uq").on(t.alertId, t.userId), index("alert_recipients_user_idx").on(t.userId, t.readAt)],
+  (t) => [
+    unique("alert_recipients_uq").on(t.alertId, t.userId),
+    index("alert_recipients_user_idx").on(t.userId, t.readAt),
+  ],
 );
 
 /** Tùy chọn thông báo của người dùng (email bật mặc định). */

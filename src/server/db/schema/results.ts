@@ -1,5 +1,17 @@
 import { sql } from "drizzle-orm";
-import { boolean, check, index, integer, jsonb, numeric, pgTable, smallint, unique, uuid, varchar } from "drizzle-orm/pg-core";
+import {
+  boolean,
+  check,
+  index,
+  integer,
+  jsonb,
+  numeric,
+  pgTable,
+  smallint,
+  unique,
+  uuid,
+  varchar,
+} from "drizzle-orm/pg-core";
 import type { FiveS } from "@/lib/labels";
 import { classificationEnum } from "../enums";
 import { createdAt, id } from "./_common";
@@ -36,6 +48,7 @@ export const cycleResults = pgTable(
     createdAt: createdAt(),
   },
   (t) => [
+    index("cycle_results_area_idx").on(t.areaId),
     unique("cycle_results_uq").on(t.cycleId, t.unitId, t.areaId, t.peerGroup).nullsNotDistinct(),
     index("cycle_results_cycle_idx").on(t.cycleId, t.peerGroup),
     index("cycle_results_unit_idx").on(t.unitId, t.cycleId),

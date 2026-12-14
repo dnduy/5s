@@ -1,27 +1,42 @@
-import { bigint, boolean, index, integer, pgTable, text, timestamp, uuid, varchar, type AnyPgColumn } from "drizzle-orm/pg-core";
+import {
+  bigint,
+  boolean,
+  index,
+  integer,
+  pgTable,
+  text,
+  timestamp,
+  uuid,
+  varchar,
+  type AnyPgColumn,
+} from "drizzle-orm/pg-core";
 import { units } from "./org";
 import { createdAt, id, updatedAt } from "./_common";
 
 // Bảng do Better Auth dùng (user/session/account/verification/rate_limit) + cột nghiệp vụ của docs/03.
 
-export const user = pgTable("user", {
-  id: id(),
-  name: text("name").notNull(),
-  email: text("email").notNull().unique(),
-  emailVerified: boolean("email_verified").notNull().default(false),
-  image: text("image"),
-  createdAt: createdAt(),
-  updatedAt: updatedAt(),
-  // Cột bổ sung (docs/03 mục 1).
-  unitId: uuid("unit_id").references((): AnyPgColumn => units.id),
-  phone: varchar("phone", { length: 30 }),
-  isActive: boolean("is_active").notNull().default(true),
-  lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
-  mustChangePassword: boolean("must_change_password").notNull().default(false),
-  auditorCertifiedAt: timestamp("auditor_certified_at", { withTimezone: true }),
-  failedLoginCount: integer("failed_login_count").notNull().default(0),
-  isDemo: boolean("is_demo").notNull().default(false),
-});
+export const user = pgTable(
+  "user",
+  {
+    id: id(),
+    name: text("name").notNull(),
+    email: text("email").notNull().unique(),
+    emailVerified: boolean("email_verified").notNull().default(false),
+    image: text("image"),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+    // Cột bổ sung (docs/03 mục 1).
+    unitId: uuid("unit_id").references((): AnyPgColumn => units.id),
+    phone: varchar("phone", { length: 30 }),
+    isActive: boolean("is_active").notNull().default(true),
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+    mustChangePassword: boolean("must_change_password").notNull().default(false),
+    auditorCertifiedAt: timestamp("auditor_certified_at", { withTimezone: true }),
+    failedLoginCount: integer("failed_login_count").notNull().default(0),
+    isDemo: boolean("is_demo").notNull().default(false),
+  },
+  (t) => [index("user_unit_idx").on(t.unitId)],
+);
 
 export const session = pgTable(
   "session",
