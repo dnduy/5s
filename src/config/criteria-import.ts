@@ -1,18 +1,25 @@
 /**
  * Cấu hình import bộ tiêu chí từ Excel (docs/09 mục 4).
- * Tên sheet và tên cột thật cần chỉnh lại sau khi xem file checklist gốc của nhà trường.
+ * Tên sheet và tên cột so khớp sau khi bỏ dấu, bỏ emoji và bỏ phần trong ngoặc,
+ * nên "📚 Phòng Học LT" khớp "Phòng học LT" và "Trọng số\n(%)" khớp "Trọng số".
  */
 export const criteriaImportConfig = {
   /** Sheet bỏ qua hoàn toàn (sheet Tổng hợp của file gốc tham chiếu sai ô). */
-  skipSheets: ["Tổng hợp"],
+  skipSheets: ["Tổng hợp", "Tổng hợp thí điểm", "Kiểm tra nhanh 5 phút", "Nhật ký 5S"],
   /** Tên sheet (so khớp không phân biệt hoa thường, bỏ dấu, bỏ khoảng trắng thừa) → mã loại khu vực. */
   sheetToAreaType: {
     "Phòng học lý thuyết": "CLASSROOM",
     "Phòng học": "CLASSROOM",
+    "Phòng học LT": "CLASSROOM",
     "Lab CNTT": "LAB_IT",
     "Xưởng thực hành": "WORKSHOP",
     "Xưởng": "WORKSHOP",
+    "Xưởng — T1-T4": "WORKSHOP",
     "Phòng làm việc": "OFFICE",
+    "Văn phòng CV": "OFFICE",
+    "Văn phòng": "OFFICE",
+    "VP Khoa": "OFFICE",
+    "VP Khoa — T1-T4": "OFFICE",
     "Phòng thí nghiệm": "LAB_CHEM",
     "Phòng thí nghiệm (Hóa)": "LAB_CHEM",
     "Kho vật tư": "STORAGE",
@@ -20,10 +27,13 @@ export const criteriaImportConfig = {
     "Lab chăm sóc sắc đẹp": "LAB_BEAUTY",
     "Sân thể chất": "SPORT",
   } as Record<string, string>,
-  /** Tên cột chấp nhận cho từng trường (dòng tiêu đề được tìm tự động trong 15 dòng đầu). */
+  /**
+   * Tên cột chấp nhận cho từng trường (dòng tiêu đề được tìm tự động trong 15 dòng đầu).
+   * Tên đứng trước được ưu tiên: sheet có cả "Mã" và "STT" thì lấy cột "Mã".
+   */
   columns: {
-    code: ["Mã", "Mã tiêu chí", "Ma"],
-    content: ["Nội dung", "Nội dung tiêu chí", "Tiêu chí"],
+    code: ["Mã", "Mã tiêu chí", "Ma", "STT"],
+    content: ["Nội dung", "Nội dung tiêu chí", "Tiêu chí", "Tiêu chí đánh giá"],
     maxScore: ["Điểm tối đa", "Điểm max"],
     weight: ["Trọng số", "Hệ số"],
     evidenceNote: ["Ghi chú/Bằng chứng", "Ghi chú / Bằng chứng", "Ghi chú", "Bằng chứng"],

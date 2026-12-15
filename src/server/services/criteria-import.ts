@@ -73,9 +73,18 @@ function parseNumber(s: string): number | null {
   return Number.isFinite(n) ? n : null;
 }
 
+/** So khớp tên sheet, tên cột: bỏ dấu, bỏ emoji và ký tự trang trí, bỏ phần trong ngoặc. */
+export function normalizeLabel(s: string): string {
+  return normalizeText(
+    s
+      .replace(/\([^)]*\)/g, " ")
+      .replace(/[\p{Extended_Pictographic}\u{FE0F}\u{200D}]/gu, " "),
+  );
+}
+
 function mapSheet(name: string, cfg: ImportConfig): string | null {
-  const n = normalizeText(name);
-  for (const [k, v] of Object.entries(cfg.sheetToAreaType)) if (normalizeText(k) === n) return v;
+  const n = normalizeLabel(name);
+  for (const [k, v] of Object.entries(cfg.sheetToAreaType)) if (normalizeLabel(k) === n) return v;
   return null;
 }
 
@@ -84,10 +93,15 @@ function findHeader(ws: ExcelJS.Worksheet, cfg: ImportConfig): { row: number; co
   for (let r = 1; r <= Math.min(cfg.headerSearchRows, ws.rowCount); r++) {
     const row = ws.getRow(r);
     const cols: Partial<Record<FieldKey, number>> = {};
+    const rank: Partial<Record<FieldKey, number>> = {};
     row.eachCell({ includeEmpty: false }, (cell, col) => {
-      const t = normalizeText(cellText(cell.value));
+      const t = normalizeLabel(cellText(cell.value));
       for (const [key, names] of want) {
-        if (cols[key] === undefined && names.some((nm) => normalizeText(nm) === t)) cols[key] = col;
+        const i = names.findIndex((nm) => normalizeLabel(nm) === t);
+        if (i >= 0 && (rank[key] === undefined || i < rank[key]!)) {
+          cols[key] = col;
+          rank[key] = i;
+        }
       }
     });
     if (cols.code !== undefined && cols.content !== undefined) return { row: r, cols };
@@ -109,11 +123,11 @@ export async function parseCriteriaWorkbook(
   const skipped: string[] = [];
   const sheets: ParsedSheet[] = [];
   const errors: string[] = [];
-  const skip = new Set(cfg.skipSheets.map(normalizeText));
+  const skip = new Set(cfg.skipSheets.map(normalizeLabel));
   const seenTypes = new Map<string, string>();
 
   for (const ws of wb.worksheets) {
-    if (skip.has(normalizeText(ws.name))) {
+    if (skip.has(normalizeLabel(ws.name))) {
       skipped.push(ws.name);
       continue;
     }
@@ -136,6 +150,8 @@ export async function parseCriteriaWorkbook(
       continue;
     }
     const codes = new Set<string>();
+    const hasWeightCol = header.cols.weight !== undefined;
+    if (!hasWeightCol) sheet.warnings.push(`Sheet "${ws.name}" không có cột trọng số, mọi tiêu chí tạm đặt trọng số 1.`);
     for (let r = header.row + 1; r <= ws.rowCount; r++) {
       const row = ws.getRow(r);
       const get = (k: FieldKey) => (header.cols[k] ? cellText(row.getCell(header.cols[k]!).value) : "");
@@ -145,7 +161,7 @@ export async function parseCriteriaWorkbook(
       const code = normalizeCode(rawCode);
       if (!CRITERION_CODE_RE.test(code)) {
         // Dòng tiêu đề nhóm ("S1 - Sàng lọc") hoặc dòng tổng: bỏ qua, chỉ cảnh báo khi có cả mã lạ.
-        if (rawCode && content) sheet.warnings.push(`Dòng ${r}: mã "${rawCode}" không đúng dạng Sxx, đã bỏ qua.`);
+        if (rawCode && content && /^s\s*[1-5]\d/i.test(rawCode)) sheet.warnings.push(`Dòng ${r}: mã "${rawCode}" không đúng dạng Sxx, đã bỏ qua.`);
         continue;
       }
       if (!content) {
@@ -168,8 +184,9 @@ export async function parseCriteriaWorkbook(
       }
       const wRaw = parseNumber(get("weight"));
       let weight = 1;
-      if (wRaw === null) sheet.warnings.push(`Dòng ${r}: ${code} không có trọng số, tạm đặt 1.`);
-      else if (wRaw <= 0) {
+      if (wRaw === null) {
+        if (hasWeightCol) sheet.warnings.push(`Dòng ${r}: ${code} không có trọng số, tạm đặt 1.`);
+      } else if (wRaw <= 0) {
         sheet.errors.push(`Dòng ${r}: trọng số của ${code} phải lớn hơn 0.`);
         continue;
       } else weight = Math.round(wRaw * 100) / 100;

@@ -19,12 +19,26 @@
 | P10 | Đào tạo nội bộ | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P11 | Dự báo | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
 | P12 | Hoàn thiện, triển khai | ☑ Hoàn thành | 2026-12-14 | Tự rà theo R1 |
+| P13 | Nạp checklist thật, danh sách phòng | ⚠ Hoàn thành có tồn | 2026-12-15 | Tự rà theo R1 |
 
 Trạng thái dùng: ☐ Chưa làm / ◐ Đang làm / ☑ Hoàn thành / ⚠ Hoàn thành có tồn.
 
 ---
 
 ## Nhật ký giai đoạn (thêm mới lên trên)
+
+### P13 - Nạp checklist thật và danh sách phòng - 2026-12-15
+**Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/5s-import-checklist-that`)
+**Đã làm:**
+- Importer đọc được định dạng checklist của trường: tên sheet có emoji, cột `STT` chứa mã, `Tiêu chí đánh giá (…)`, `Trọng số (%)`, sheet thí điểm không có trọng số; bỏ sheet Tổng hợp, Kiểm tra nhanh, Nhật ký; bỏ dòng tiêu đề nhóm và dòng chữ ký cuối sheet mà không cảnh báo thừa.
+- Chạy trên DB local: file checklist chính ra 4 bộ 16/16/20/16 (khớp kỳ vọng), file thí điểm ra 2 bộ 16/20 (trọng số 1). Gợi ý An toàn: Phòng học S23, Xưởng S24, S33, S43, S53.
+- Thêm import danh sách phòng (`scripts/import-rooms.ts`, `src/server/services/rooms-import.ts`) với file gán phòng → đơn vị, loại khu vực; không đọc cột người phụ trách, số điện thoại.
+- `data/import/` vào `.gitignore`: file thật của trường không lên repo công khai.
+**File chính:** `src/config/criteria-import.ts`, `src/server/services/{criteria-import,rooms-import}.ts`, `scripts/import-rooms.ts`, `docs/user-guide/import-tieu-chi.md`.
+**Migration mới:** không.
+**Test:** 174 pass / 0 fail (thêm 4 test unit với fixture giả theo bố cục file thật). `lint`, `typecheck`, `build`: qua.
+**Còn tồn:** 11 phòng trong danh sách chưa gán được đơn vị (phòng lãnh đạo, phòng họp, hội trường, phòng nghỉ, quản trị mạng, phòng QTĐT, xưởng xây dựng, nội thất, bếp). Mẫu kế hoạch 5S khoa (Word) chi tiết hơn bảng `unit_plans` hiện có, chưa làm.
+**Cần chủ dự án quyết:** bộ checklist nào là chính thức; gán 11 phòng còn lại; có làm form kế hoạch khoa theo mẫu Word không; đổi "Khoa Nhiệt" thành "Khoa Nhiệt lạnh" không.
 
 ### P12 - Hoàn thiện, bảo mật, kiểm thử trọn chu kỳ, tài liệu triển khai - 2026-12-14
 **Agent/công cụ:** Claude Code (phiên đám mây, nhánh `claude/hueic-5s-fullstack`)

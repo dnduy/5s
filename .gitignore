@@ -41,3 +41,7 @@ test-results/
 next-env.d.ts
 .data/
 backup/
+
+# File dữ liệu thật của nhà trường (checklist, danh sách phòng): không đưa lên repo public
+data/import/*
+!data/import/.gitkeep
