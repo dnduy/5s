@@ -186,6 +186,8 @@ export async function createArea(tx: DbOrTx, actor: ActorLike, input: AreaInput)
 
 export const areaUpdateSchema = z.object({
   name: z.string().trim().min(2, "Nhập tên khu vực.").max(200),
+  /** Đổi đơn vị quản lý (VD phòng import gán tạm). Bỏ trống thì giữ nguyên. */
+  unitId: z.union([z.uuid("Chọn đơn vị."), z.literal("")]).optional().transform((s) => s || undefined),
   areaTypeId: z.uuid("Chọn loại khu vực."),
   notes: z.string().trim().max(2000).optional().transform((s) => s || null),
   isActive: z.boolean(),
@@ -198,6 +200,10 @@ export async function updateArea(tx: DbOrTx, actor: ActorLike, areaId: string, i
   if (!before) throw new NotFoundError("Không tìm thấy khu vực.");
   const t = await tx.query.areaTypes.findFirst({ where: eq(areaTypes.id, v.areaTypeId) });
   if (!t) throw new ValidationError("Loại khu vực không tồn tại.");
+  if (v.unitId && v.unitId !== before.unitId) {
+    const u = await tx.query.units.findFirst({ where: eq(units.id, v.unitId) });
+    if (!u || !u.isActive) throw new ValidationError("Đơn vị không tồn tại hoặc đã ngừng hoạt động.");
+  }
   if (t.isPublicSpace && v.isActive && !(await responsibleOn(tx, areaId, todayVN())))
     throw new ValidationError("Khu vực công cộng bắt buộc có người phụ trách cá nhân. Gán người phụ trách trước khi đổi loại.");
   const [after] = await tx.update(areas).set(v).where(eq(areas.id, areaId)).returning();

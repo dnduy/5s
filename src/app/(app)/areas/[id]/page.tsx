@@ -9,6 +9,7 @@ import { can, hasPerm } from "@/server/authz/authorize";
 import { pageData, requirePagePerm } from "@/server/authz/guard";
 import { assignResponsibleAction, updateAreaAction } from "@/server/actions/admin";
 import { assignmentHistory, getArea, listAreaTypes, responsibleOn } from "@/server/services/areas";
+import { listUnits } from "@/server/services/units";
 import { pickableUsers } from "@/server/services/users";
 
 export const metadata = { title: "Khu vực" };
@@ -30,6 +31,7 @@ export default async function AreaDetailPage({
   const [current, history] = await Promise.all([responsibleOn(db, area.id, today), assignmentHistory(db, area.id)]);
   const people = canAssign ? await pickableUsers(db, actor) : [];
   const types = canEdit ? await listAreaTypes(db) : [];
+  const unitOptions = canEdit ? await listUnits(db, actor) : [];
   return (
     <>
       <PageHeader
@@ -121,6 +123,16 @@ export default async function AreaDetailPage({
               <div className="field">
                 <label htmlFor="name">Tên khu vực</label>
                 <input id="name" name="name" className="input" defaultValue={area.name} />
+              </div>
+              <div className="field">
+                <label htmlFor="unitId">Đơn vị quản lý</label>
+                <select id="unitId" name="unitId" className="input" defaultValue={area.unitId}>
+                  {unitOptions.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.name}
+                    </option>
+                  ))}
+                </select>
               </div>
               <div className="field">
                 <label htmlFor="areaTypeId">Loại khu vực</label>

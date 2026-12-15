@@ -107,7 +107,12 @@ export const roomMapSchema = z.record(
   z.string(),
   z.union([
     z.literal("skip"),
-    z.object({ unit: z.string().min(1), type: z.string().min(1), name: z.string().optional() }),
+    z.object({
+      unit: z.string().min(1),
+      type: z.string().min(1),
+      name: z.string().optional(),
+      notes: z.string().optional(),
+    }),
   ]),
 );
 export type RoomMap = z.infer<typeof roomMapSchema>;

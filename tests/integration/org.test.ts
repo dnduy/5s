@@ -11,6 +11,7 @@ import {
   getArea,
   listAreas,
   responsibleOn,
+  updateArea,
 } from "@/server/services/areas";
 import { setUserRoles } from "@/server/services/roles";
 import { updateSetting } from "@/server/services/settings-admin";
@@ -59,6 +60,27 @@ describe("P01 seed cấu hình (docs/09)", () => {
 });
 
 describe("P01 khu vực và người phụ trách", () => {
+  it("điều phối đổi được đơn vị quản lý của khu vực gán tạm, có audit; đơn vị không tồn tại bị từ chối", async () => {
+    await inRollback(async (tx) => {
+      const coord = await makeActor(tx, ["coordinator"], "P-QTDT");
+      const area = await areaByCode(tx, "P-QTDT-KHO");
+      const cntt = await unitId(tx, "K-CNTT");
+      const input = { name: area.name, areaTypeId: area.areaTypeId, notes: "", isActive: true };
+      const after = await updateArea(tx, coord, area.id, { ...input, unitId: cntt });
+      expect(after?.unitId).toBe(cntt);
+      const log = await tx.query.auditLogs.findFirst({
+        where: and(eq(auditLogs.auditableId, area.id), eq(auditLogs.action, "update")),
+        orderBy: desc(auditLogs.createdAt),
+      });
+      expect((log?.before as { unitId: string }).unitId).toBe(area.unitId);
+      const kept = await updateArea(tx, coord, area.id, { ...input, unitId: "" });
+      expect(kept?.unitId).toBe(cntt);
+      await expect(updateArea(tx, coord, area.id, { ...input, unitId: "00000000-0000-4000-8000-000000000000" })).rejects.toThrow(
+        ValidationError,
+      );
+    });
+  });
+
   it("không tạo được khu vực công cộng khi thiếu người phụ trách", async () => {
     await inRollback(async (tx) => {
       const coord = await makeActor(tx, ["coordinator"], "P-QTDT");
